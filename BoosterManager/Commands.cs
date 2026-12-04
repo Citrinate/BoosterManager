@@ -392,9 +392,9 @@ namespace BoosterManager {
 							return await ResponseSendItemToBot(access, steamID, Utilities.GetArgsAsText(args, 1, ","), ItemIdentifier.SackIdentifier).ConfigureAwait(false);
 						
 						case "ALERT" or "ALERTS" or "A" or "MA" or "MARKETALERT" or "MARKETALERTS" or "CREATEALERT" or "CREATEALERTS" or "CREATEMARKETALERT" or "CREATEMARKETALERTS" when args.Length > 6:
-							return await ResponseCreateMarketAlert(access, steamID, args[1], args[2], args[3], args[4], args[5], args[6], new StatusReporter(bot, steamID)).ConfigureAwait(false);
+							return ResponseCreateMarketAlert(access, steamID, args[1], args[2], args[3], args[4], args[5], args[6], new StatusReporter(bot, steamID));
 						case "ALERT" or "ALERTS" or "A" or "MA" or "MARKETALERT" or "MARKETALERTS" or "CREATEALERT" or "CREATEALERTS" or "CREATEMARKETALERT" or "CREATEMARKETALERTS" when args.Length > 5:
-							return await ResponseCreateMarketAlert(bot, access, args[1], args[2], args[3], args[4], args[5], new StatusReporter(bot, steamID)).ConfigureAwait(false);
+							return ResponseCreateMarketAlert(bot, access, args[1], args[2], args[3], args[4], args[5], new StatusReporter(bot, steamID));
 
 						case "MARKET2FAOK" or "M2FAOK" when args.Length > 2:
 							return await Response2FAOK(access, steamID, args[1], EMobileConfirmationType.MarketListing, args[2], new StatusReporter(bot, steamID, reportDelaySeconds: 30, reportMaxDelaySeconds: 60)).ConfigureAwait(false);
@@ -1039,7 +1039,7 @@ namespace BoosterManager {
 			return responses.Count > 0 ? string.Join(Environment.NewLine, responses) : null;
 		}
 
-		private static async Task<string?> ResponseCreateMarketAlert(Bot bot, EBotUserAccess access, string appIDAsText, string hashName, string typeAsText, string modeAsText, string amountAsText, StatusReporter statusReporter) {
+		private static string? ResponseCreateMarketAlert(Bot bot, EBotUserAccess access, string appIDAsText, string hashName, string typeAsText, string modeAsText, string amountAsText, StatusReporter statusReporter) {
 			if (access < EBotUserAccess.Master) {
 				return null;
 			}
@@ -1090,7 +1090,7 @@ namespace BoosterManager {
 				return FormatBotResponse(bot, String.Format(ArchiSteamFarm.Localization.Strings.ErrorIsInvalid, nameof(modeAsText)));
 			}
 
-			MarketAlert? alert = await MarketHandler.CreateMarketAlert(bot, appID, hashName, type, mode, amount, statusReporter).ConfigureAwait(false);
+			MarketAlert? alert = MarketHandler.CreateMarketAlert(bot, appID, hashName, type, mode, amount, statusReporter);
 			if (alert == null) {
 				return FormatBotResponse(bot, Strings.MarketAlertCreationFail);
 			}
@@ -1098,7 +1098,7 @@ namespace BoosterManager {
 			return FormatBotResponse(bot, String.Format(Strings.MarketAlertCreationSuccess, MarketHandler.PrintMarketAlerts(bot, new List<MarketAlert>() { alert }, showCancelCommand: true)));
 		}
 
-		private static async Task<string?> ResponseCreateMarketAlert(EBotUserAccess access, ulong steamID, string botName, string appIDAsText, string hashName, string typeAsText, string modeAsText, string amountAsText, StatusReporter statusReporter) {
+		private static string? ResponseCreateMarketAlert(EBotUserAccess access, ulong steamID, string botName, string appIDAsText, string hashName, string typeAsText, string modeAsText, string amountAsText, StatusReporter statusReporter) {
 			if (String.IsNullOrEmpty(botName)) {
 				throw new ArgumentNullException(nameof(botName));
 			}
@@ -1109,7 +1109,7 @@ namespace BoosterManager {
 				return access >= EBotUserAccess.Owner ? FormatStaticResponse(String.Format(ArchiSteamFarm.Localization.Strings.BotNotFound, botName)) : null;
 			}
 
-			return await ResponseCreateMarketAlert(bot, ArchiSteamFarm.Steam.Interaction.Commands.GetProxyAccess(bot, access, steamID), appIDAsText, hashName, typeAsText, modeAsText, amountAsText, statusReporter).ConfigureAwait(false);
+			return ResponseCreateMarketAlert(bot, ArchiSteamFarm.Steam.Interaction.Commands.GetProxyAccess(bot, access, steamID), appIDAsText, hashName, typeAsText, modeAsText, amountAsText, statusReporter);
 		}
 
 		private static async Task<string?> ResponseFindListings(Bot bot, EBotUserAccess access, string itemIdentifiersAsText) {

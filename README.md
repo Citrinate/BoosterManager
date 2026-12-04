@@ -278,7 +278,7 @@ Example:
 ```
 
 > [!NOTE]
-> This configuration setting effects the following IPC APIs: `MarketListings`, `MarketHistory`, `GetPriceHistory`, `GetPriceHistogram`, `GetMarketItemInfo`, `RemoveListing`, `CreateListing`
+> This configuration setting effects the following IPC APIs: `MarketListings`, `MarketHistory`, `GetPriceHistory`, `RemoveListing`, `CreateListing`
 
 ---
 
@@ -293,7 +293,7 @@ Example:
 ```
 
 > [!NOTE]
-> This configuration setting effects the following IPC APIs: `MarketListings`, `MarketHistory`, `GetPriceHistory`, `GetPriceHistogram`, `GetMarketItemInfo`, `RemoveListing`, `CreateListing`
+> This configuration setting effects the following IPC APIs: `MarketListings`, `MarketHistory`, `GetPriceHistory`, `RemoveListing`, `CreateListing`
 
 ---
 
@@ -389,11 +389,9 @@ API | Method | Parameters | Description
 --- | --- | --- | ---
 `/Api/BoosterManager/{botNames}/GetMarketListingInfo/{appID}/{hashName}`|`GET`||Retrieves info about a market item
 `/Api/BoosterManager/{botNames}/GetOrderBook/{appID}/{hashName}`|`GET`||Retrieves price histogram for a market item
-`/Api/BoosterManager/{botNames}/GetMarketItemInfo/{appID}/{hashName}`|`GET`||Retrieves info about a market item [^1]
 `/Api/BoosterManager/{botNames}/GetPriceHistory/{appID}/{hashName}`|`GET`||Retrieves price history for a market item [^1]
-`/Api/BoosterManager/{botNames}/GetPriceHistogram/{nameID}`|`GET`||Retrieves price histogram for a market item [^1]
 
-[^1]: These APIs aren't used by the Steam Marketplace Beta, and may stop working at any point.
+[^1]: This API isn't used by the Steam Marketplace, and may stop working at any point.
 
 #### Market Actions
 

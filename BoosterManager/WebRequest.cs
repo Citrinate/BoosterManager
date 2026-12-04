@@ -215,43 +215,6 @@ namespace BoosterManager {
 			}).ConfigureAwait(false);
 		}
 
-		internal static async Task<MarketListingPageResponse?> GetMarketListing(Bot bot, uint appID, string hashName) {
-			return await ExecuteMarketRequest(async() => {
-				Uri request = new(ArchiWebHandler.SteamCommunityURL, String.Format("/market/listings/{0}/{1}", appID, Uri.EscapeDataString(hashName)));
-
-				Dictionary<string, string> headers = new(1) {
-					{ "Cookie", "bMarketOptOut=1" }
-				};
-
-				HtmlDocumentResponse? marketListing = await bot.ArchiWebHandler.UrlGetToHtmlDocumentWithSession(request, headers, maxTries: 1, requestOptions: EWebRequestOptions.ReturnClientErrors | EWebRequestOptions.AllowInvalidBodyOnErrors).ConfigureAwait(false);
-
-				try {
-					MarketListingPageResponse marketListingPage = new MarketListingPageResponse(marketListing?.Content);
-
-					return marketListingPage;
-				} catch (Exception e) {
-					ASF.ArchiLogger.LogGenericException(e);
-					ASF.ArchiLogger.LogGenericError(string.Format(ArchiSteamFarm.Localization.Strings.ErrorParsingObject, request.AbsoluteUri));
-					
-					return null;
-				}
-			}).ConfigureAwait(false);
-		}
-
-		internal static async Task<JsonDocument?> GetMarketPriceHistogram(Bot bot, uint nameID) {
-			int currency = (int) bot.WalletCurrency;
-			if (bot.WalletCurrency == SteamKit2.ECurrencyCode.Invalid) {
-				currency = 1; // Default to USD
-			}
-
-			return await ExecuteMarketRequest(async() => {
-				Uri request = new(ArchiWebHandler.SteamCommunityURL, String.Format("/market/itemordershistogram?language=english&currency={0}&item_nameid={1}", currency, nameID));
-				ObjectResponse<JsonDocument>? priceHistogramResponse = await bot.ArchiWebHandler.UrlGetToJsonObjectWithSession<JsonDocument>(request, maxTries: 1, requestOptions: EWebRequestOptions.ReturnClientErrors | EWebRequestOptions.AllowInvalidBodyOnErrors).ConfigureAwait(false);
-
-				return priceHistogramResponse?.Content;
-			}).ConfigureAwait(false);
-		}
-
 		internal static async Task<JsonDocument?> CreateListing(Bot bot, uint appID, ulong contextID, ulong assetID, uint price, uint amount) {
 			return await ExecuteMarketRequest(async() => {
 				Uri request = new(ArchiWebHandler.SteamCommunityURL, $"/market/sellitem/");

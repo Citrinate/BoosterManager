@@ -341,53 +341,32 @@ namespace BoosterManager {
 		}
 
 		internal static async Task CheckMarketAlerts() {
-			HashSet<uint> nameIDsToPriceCheck = BoosterHandler.BoosterHandlers.Values.SelectMany(handler => handler.BotCache.MarketAlerts.Select(alert => alert.NameID)).ToHashSet();
-			foreach (uint nameID in nameIDsToPriceCheck) {
+			HashSet<(uint, string)> itemsToPriceCheck = BoosterHandler.BoosterHandlers.Values.SelectMany(handler => handler.BotCache.MarketAlerts.Select(alert => (alert.AppID, alert.HashName))).ToHashSet();
+			foreach ((uint appID, string hashName) itemToPriceCheck in itemsToPriceCheck) {
 				// Select a single bot for each currency we want to do a price check on
-				List<Bot?> bots = BoosterHandler.BoosterHandlers.Values.Where(handler => handler.BotCache.MarketAlerts.FirstOrDefault(alert => alert.NameID == nameID) != null).Select(handler => handler.Bot).GroupBy(bot => bot.WalletCurrency).Select(group => group.FirstOrDefault(bot => bot.IsConnectedAndLoggedOn)).ToList();
+				List<Bot?> bots = BoosterHandler.BoosterHandlers.Values.Where(handler => handler.BotCache.MarketAlerts.FirstOrDefault(alert => alert.AppID == itemToPriceCheck.appID && alert.HashName == itemToPriceCheck.hashName) != null).Select(handler => handler.Bot).GroupBy(bot => bot.WalletCurrency).Select(group => group.FirstOrDefault(bot => bot.IsConnectedAndLoggedOn)).ToList();
 				foreach (Bot? bot in bots) {
 					if (bot == null) {
 						// No bots are online to check this currency
 						continue;
 					}
 					
-					JsonDocument? marketPriceHistogramResponse = await WebRequest.GetMarketPriceHistogram(bot, nameID).ConfigureAwait(false);
-					if (marketPriceHistogramResponse == null) {
+					JsonDocument? marketOrderBookResponse = await WebRequest.GetOrderBook(bot, itemToPriceCheck.appID, itemToPriceCheck.hashName).ConfigureAwait(false);
+					if (marketOrderBookResponse == null) {
 						ASF.ArchiLogger.LogGenericError(Strings.PriceHistogramFetchFailed);
 						continue;
 					}
 
-					Steam.ItemOrdersHistogramResponse? marketPriceHistogram = marketPriceHistogramResponse.ToJsonText().ToJsonObject<Steam.ItemOrdersHistogramResponse>();
-					if (marketPriceHistogram == null || marketPriceHistogram.Success != 1) {
-						ASF.ArchiLogger.LogGenericError(String.Format(Strings.ErrorBadSuccessResponse, nameof(marketPriceHistogram.Success), marketPriceHistogram?.Success));
+					Steam.OrderBookResponse? marketOrderBook = marketOrderBookResponse.ToJsonText().ToJsonObject<Steam.OrderBookResponse>();
+					if (marketOrderBook == null || marketOrderBook.Data == null || !marketOrderBook.Success) {
+						ASF.ArchiLogger.LogGenericError(String.Format(Strings.ErrorBadSuccessResponse, nameof(marketOrderBook.Success), marketOrderBook?.Success));
 						continue;
 					}
 
-					// Steam uses 2 decimal places for all currencies here, regardless of how many that currency actually uses
-					// https://en.wikipedia.org/wiki/ISO_4217#List_of_ISO_4217_currency_codes
-					// https://github.com/SteamRE/SteamKit/blob/4801f739bf7958e1a7cd2f63d72bd310f49fe864/SteamKit2/SteamKit2/Base/Generated/SteamLanguage.cs#L2822
+					uint? sellNowPrice = marketOrderBook.Data.amtMaxBuyOrder;
+					uint? buyNowPrice = marketOrderBook.Data.amtMinSellOrder;
 
-					uint? sellNowPrice = null;
-					if (marketPriceHistogram.BuyOrderGraph.Count != 0) {
-						try {
-							sellNowPrice = (uint) (marketPriceHistogram.BuyOrderGraph[0][0].ToJsonObject<decimal>() * 100);
-						} catch (Exception e) {
-							ASF.ArchiLogger.LogGenericException(e);
-							continue;
-						}
-					}
-
-					uint? buyNowPrice = null;
-					if (marketPriceHistogram.SellOrderGraph.Count != 0) {
-						try {
-							buyNowPrice = (uint) (marketPriceHistogram.SellOrderGraph[0][0].ToJsonObject<decimal>() * 100);
-						} catch (Exception e) {
-							ASF.ArchiLogger.LogGenericException(e);
-							continue;
-						}
-					}
-
-					List<(MarketAlert alert, Bot alertBot)> alerts = BoosterHandler.BoosterHandlers.Values.Where(handler => handler.Bot.WalletCurrency == bot.WalletCurrency).SelectMany(handler => handler.BotCache.MarketAlerts.Where(alert => alert.NameID == nameID).Select(alert => (alert, handler.Bot))).ToList();
+					List<(MarketAlert alert, Bot alertBot)> alerts = BoosterHandler.BoosterHandlers.Values.Where(handler => handler.Bot.WalletCurrency == bot.WalletCurrency).SelectMany(handler => handler.BotCache.MarketAlerts.Where(alert => alert.AppID == itemToPriceCheck.appID && alert.HashName == itemToPriceCheck.hashName).Select(alert => (alert, handler.Bot))).ToList();
 					foreach ((MarketAlert alert, Bot alertBot) in alerts) {
 						alert.CheckAlert(alertBot, buyNowPrice, sellNowPrice);
 					}
@@ -395,26 +374,11 @@ namespace BoosterManager {
 			}
 		}
 
-		internal static async Task<MarketAlert?> CreateMarketAlert(Bot bot, uint appID, string hashName, MarketAlertType type, MarketAlertMode mode, uint amount, StatusReporter statusReporter) {
+		internal static MarketAlert? CreateMarketAlert(Bot bot, uint appID, string hashName, MarketAlertType type, MarketAlertMode mode, uint amount, StatusReporter statusReporter) {
 			ArgumentNullException.ThrowIfNull(BoosterManager.GlobalCache);
 
-			uint nameID;
-			if (BoosterManager.GlobalCache.TryGetNameID(appID, hashName, out uint outValue)) {
-				nameID = outValue;
-			} else {
-				MarketListingPageResponse? marketListingPage = await WebRequest.GetMarketListing(bot, appID, hashName);
-				if (marketListingPage == null) {
-					bot.ArchiLogger.LogNullError(marketListingPage);
-					
-					return null;
-				}
-
-				nameID = marketListingPage.NameID;
-				BoosterManager.GlobalCache.SetNameID(appID, hashName, nameID);
-			}
-
 			BotCache botCache = BoosterHandler.BoosterHandlers[bot.BotName].BotCache;
-			MarketAlert marketAlert = new MarketAlert(appID, hashName, nameID, type, mode, amount, statusReporter);
+			MarketAlert marketAlert = new MarketAlert(appID, hashName, type, mode, amount, statusReporter);
 			if (!botCache.AddMarketAlert(marketAlert)) {
 				bot.ArchiLogger.LogGenericError(Strings.MarketAlertAlreadyExists);
 

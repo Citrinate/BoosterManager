@@ -18,10 +18,6 @@ namespace BoosterManager {
 
 		[JsonInclude]
 		[JsonRequired]
-		internal uint NameID { get; private set; }
-
-		[JsonInclude]
-		[JsonRequired]
 		internal MarketAlertType Type { get; private set; }
 
 		[JsonInclude]
@@ -39,10 +35,9 @@ namespace BoosterManager {
 		[JsonConstructor]
 		private MarketAlert() { }
 
-		internal MarketAlert(uint appID, string hashName, uint nameID, MarketAlertType type, MarketAlertMode mode, uint amount, StatusReporter statusReporter) {
+		internal MarketAlert(uint appID, string hashName, MarketAlertType type, MarketAlertMode mode, uint amount, StatusReporter statusReporter) {
 			AppID = appID;
 			HashName = hashName;
-			NameID = nameID;
 			Type = type;
 			Mode = mode;
 			Amount = amount;
