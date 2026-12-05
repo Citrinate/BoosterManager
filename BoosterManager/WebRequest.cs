@@ -304,8 +304,7 @@ namespace BoosterManager {
 				HtmlDocumentResponse? marketListing = await bot.ArchiWebHandler.UrlGetToHtmlDocumentWithSession(request, maxTries: 1, requestOptions: EWebRequestOptions.ReturnClientErrors | EWebRequestOptions.AllowInvalidBodyOnErrors).ConfigureAwait(false);
 
 				try {
-					// JsonObject marketListingPage = null;
-					JsonObject marketListingPage = MarketListingPageNewResponse.Parse(marketListing?.Content);
+					JsonObject marketListingPage = MarketListingPageResponse.Parse(marketListing?.Content);
 
 					return marketListingPage;
 				} catch (Exception e) {

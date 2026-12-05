@@ -7,11 +7,10 @@ using AngleSharp.Dom;
 using ArchiSteamFarm.Core;
 
 namespace BoosterManager {
-	internal static class MarketListingPageNewResponse {
-		private static readonly Regex ContextDataRegex = new Regex("(?<=renderContext=JSON\\.parse\\(\").*?(?=\"\\);)", RegexOptions.CultureInvariant);
+	internal static class MarketListingPageResponse {
+		private static readonly Regex ContextDataRegex = new Regex("(?<=\"queryData\"\\s*:\\s*\")(?:\\\\.|[^\"\\\\])*(?=\")", RegexOptions.CultureInvariant);
 
 		internal static JsonObject Parse(IDocument? marketListingPage) {
-		// internal static JsonObject Parse(string? marketListingPage) {
 			if (marketListingPage == null) {
 				ASF.ArchiLogger.LogNullError(marketListingPage);
 
@@ -19,7 +18,6 @@ namespace BoosterManager {
 			}
 
 			Match contextData = ContextDataRegex.Match(marketListingPage.Source.Text);
-			// Match contextData = ContextDataRegex.Match(marketListingPage);
 			if (!contextData.Success) {
 				ASF.ArchiLogger.LogGenericError(string.Format(ArchiSteamFarm.Localization.Strings.ErrorParsingObject, nameof(marketListingPage)));
 
@@ -34,14 +32,7 @@ namespace BoosterManager {
 				throw new Exception();
 			}
 
-			JsonNode? context = JsonNode.Parse(cleanJson);
-			if (context == null || context["queryData"] == null) {
-				ASF.ArchiLogger.LogGenericError(string.Format(ArchiSteamFarm.Localization.Strings.ErrorObjectIsNull, nameof(context)));
-
-				throw new Exception();
-			}
-
-			JsonNode? queryData = JsonNode.Parse(context["queryData"]!.ToString());
+			JsonNode? queryData = JsonNode.Parse(cleanJson);
 			if (queryData == null || queryData["queries"] == null) {
 				ASF.ArchiLogger.LogGenericError(string.Format(ArchiSteamFarm.Localization.Strings.ErrorObjectIsNull, nameof(queryData)));
 
