@@ -94,23 +94,77 @@ namespace BoosterManager {
 			return createBoosterResponse?.Content;
 		}
 
-		internal static async Task<(Steam.MarketListingsResponse?, Uri)> GetMarketListings(Bot bot, uint start = 0, int count = 0) {
-			return await ExecuteMarketRequest(async() => {
-				count = Math.Min(count, 100);
-				Uri request = new(ArchiWebHandler.SteamCommunityURL, String.Format("/market/mylistings?norender=1&start={0}&count={1}", start, count));
-				ObjectResponse<Steam.MarketListingsResponse>? marketListingsResponse = await bot.ArchiWebHandler.UrlGetToJsonObjectWithSession<Steam.MarketListingsResponse>(request, rateLimitingDelay: (int) MarketRequestSpacingMilliseconds).ConfigureAwait(false);
+		internal static async Task<(JsonDocument?, Uri)> GetMarketListings(Bot bot, string category, uint page = 1) {
+			ArgumentOutOfRangeException.ThrowIfZero(page);
 
-				return (marketListingsResponse?.Content, request);
+			// Valid categories: active, onhold, pendingconfirmation
+
+			// First page is items 0,50
+			// Every other page starts where the previous one left off, and has 25 items
+			// No other values are accepted
+			uint start;
+			uint count;
+			if (page == 1) {
+				start = 0;
+				count = 50;
+			} else {
+				start = ((page - 2) * 25) + 50;
+				count = 25;
+			}
+
+			return await ExecuteMarketRequest(async() => {
+				Uri request = new(ArchiWebHandler.SteamCommunityURL, String.Format("/market/actions?q=QueryMyListings&qp=[{0},{1},{{\"bGetAllData\":true,\"category\":\"{2}\"}}]", start, count, category));
+				ObjectResponse<JsonDocument>? response = await bot.ArchiWebHandler.UrlGetToJsonObjectWithSession<JsonDocument>(request, rateLimitingDelay: (int) MarketRequestSpacingMilliseconds).ConfigureAwait(false);
+
+				return (response?.Content, request);
 			}).ConfigureAwait(false);
 		}
 
-		internal static async Task<(Steam.MarketHistoryResponse?, Uri)> GetMarketHistory(Bot bot, uint start = 0, uint count = 500) {
-			return await ExecuteMarketRequest(async() => {
-				count = Math.Min(count, 500);
-				Uri request = new(ArchiWebHandler.SteamCommunityURL, String.Format("/market/myhistory?norender=1&start={0}&count={1}", start, count));
-				ObjectResponse<Steam.MarketHistoryResponse>? marketHistoryResponse = await bot.ArchiWebHandler.UrlGetToJsonObjectWithSession<Steam.MarketHistoryResponse>(request, rateLimitingDelay: (int) MarketRequestSpacingMilliseconds).ConfigureAwait(false);
+		internal static async Task<(JsonDocument?, Uri)> GetMarketHistory(Bot bot, uint page = 1) {
+			ArgumentOutOfRangeException.ThrowIfZero(page);
 
-				return (marketHistoryResponse?.Content, request);
+			// First page is items 0 to 50
+			// Every other page starts where the previous one left off, and has 25 items
+			// No other values are accepted
+			uint start;
+			uint count;
+			if (page == 1) {
+				start = 0;
+				count = 50;
+			} else {
+				start = ((page - 2) * 25) + 50;
+				count = 25;
+			}
+
+			return await ExecuteMarketRequest(async() => {
+				Uri request = new(ArchiWebHandler.SteamCommunityURL, String.Format("/market/actions?q=QueryMyHistory&qp=[{0},{1}]", start, count));
+				ObjectResponse<JsonDocument>? response = await bot.ArchiWebHandler.UrlGetToJsonObjectWithSession<JsonDocument>(request, rateLimitingDelay: (int) MarketRequestSpacingMilliseconds).ConfigureAwait(false);
+
+				return (response?.Content, request);
+			});
+		}
+
+		internal static async Task<(JsonDocument?, Uri)> GetBuyOrders(Bot bot, uint page = 1) {
+			ArgumentOutOfRangeException.ThrowIfZero(page);
+
+			// First page is items 0 to 50
+			// Every other page starts where the previous one left off, and has 25 items
+			// No other values are accepted
+			uint start;
+			uint count;
+			if (page == 1) {
+				start = 0;
+				count = 50;
+			} else {
+				start = ((page - 2) * 25) + 50;
+				count = 25;
+			}
+
+			return await ExecuteMarketRequest(async() => {
+				Uri request = new(ArchiWebHandler.SteamCommunityURL, String.Format("/market/actions?q=QueryMyBuyOrders&qp=[{0},{1},true]", start, count));
+				ObjectResponse<JsonDocument>? response = await bot.ArchiWebHandler.UrlGetToJsonObjectWithSession<JsonDocument>(request, rateLimitingDelay: (int) MarketRequestSpacingMilliseconds).ConfigureAwait(false);
+
+				return (response?.Content, request);
 			});
 		}
 
@@ -184,7 +238,7 @@ namespace BoosterManager {
 			}).ConfigureAwait(false);
 		}
 
-		internal static async Task<SteamDataResponse> SendSteamData<T>(Uri request, Bot bot, T steamData, Uri source, uint? page = null, Steam.InventoryHistoryCursor? cursor = null) {
+		internal static async Task<SteamDataResponse> SendSteamData<T>(Uri request, Bot bot, T steamData, Uri? source = null, uint? page = null, Steam.InventoryHistoryCursor? cursor = null) {
 			await SendSteamDataSemaphore.WaitAsync().ConfigureAwait(false);
 			try {
 				SteamData<T> data = new SteamData<T>(bot, steamData, source, page, cursor);

@@ -10,7 +10,7 @@ namespace BoosterManager {
 
 		[JsonInclude]
 		[JsonPropertyName("source")]
-		public string Source { get; private init; }
+		public string? Source { get; private init; }
 
 		[JsonInclude]
 		[JsonPropertyName("page")]
@@ -24,10 +24,10 @@ namespace BoosterManager {
 		[JsonPropertyName("data")]
 		public T Data { get; private init; }
 
-		internal SteamData(Bot bot, T steamData, Uri source, uint? page, Steam.InventoryHistoryCursor? cursor) {
+		internal SteamData(Bot bot, T steamData, Uri? source, uint? page, Steam.InventoryHistoryCursor? cursor) {
 			SteamID = bot.SteamID;
 			Data = steamData;
-			Source = source.ToString();
+			Source = source?.ToString();
 			Page = page;
 			Cursor = cursor;
 		}

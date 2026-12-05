@@ -376,7 +376,7 @@ Example:
 API | Method | Parameters | Description
 --- | --- | --- | ---
 `/Api/BoosterManager/{botName}/BoosterData`|`GET`||Retrieves booster data for given bot
-`/Api/BoosterManager/{botName}/MarketListings`|`GET`||Retrieves market listings data for given bot
+`/Api/BoosterManager/{botName}/MarketListings`|`GET`|`category`, `page`|Retrieves market listings data for given bot.  If `page` is not provided, response will combine all pages.  Valid values for `category`: `active` (default), `onhold`, `pendingconfirmation`
 `/Api/BoosterManager/{botName}/MarketHistory`|`GET`|`page`|Retrieves market history data for given bot
 `/Api/BoosterManager/{botName}/InventoryHistory`|`GET`|`startTime`, `timeFrac`, `s`|Retrieves inventory history data for given bot
 `/Api/BoosterManager/{botName}/GetBadgeInfo/{appID}`|`GET`|`border`|Retrieves badge info for given bot

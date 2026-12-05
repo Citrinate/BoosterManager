@@ -14,9 +14,9 @@ Alternatively, this same data can be obtained using the `/Api/BoosterManager/{bo
 Property | Type | Description
 --- | --- | ---
 `steamid`|`ulong`|SteamID of the bot that `data` belongs to
-`source`|`string`|`https://steamcommunity.com/market/myhistory?norender=1&count=500`
+`source`|`string`|`https://steamcommunity.com/market/actions?q=QueryMyHistory&qp=[0,50]`
 `page`|`uint`|Page number, defined as `floor(data[start] / 500) + 1`
-`data`|`object`|The data taken directly from `source` with empty string values converted to `null`
+`data`|`object`|The data taken directly from `source`
 
 > [!NOTE]
 > Multiple pages of `data` will be requested sequentially, and not in parallel.

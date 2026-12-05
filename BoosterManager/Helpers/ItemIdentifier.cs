@@ -112,29 +112,29 @@ namespace BoosterManager {
 			return true;
 		}
 
-		internal bool IsItemListingMatch(ItemListing item) {
+		internal bool IsItemListingMatch(Steam.MarketListingsItemResponse listing) {
 			if (AppID == null && ContextID == null && ClassID == null && TextID == null) {
 				return false;
 			}
 
-			if (AppID != null && item.AppID != AppID) {
+			if (AppID != null && listing.Listing.Asset.AppID != AppID) {
 				return false;
 			}
 
-			if (ContextID != null && item.ContextID != ContextID) {
+			if (ContextID != null && listing.Listing.Asset.ContextID != ContextID) {
 				return false;
 			}
 
-			if (ClassID != null && item.ClassID != ClassID) {
+			if (ClassID != null && listing.Listing.Asset.ClassID != ClassID) {
 				return false;
 			}
 
 			if (TextID != null) {
-				if (!item.Name.Equals(TextID)
-					&& !item.MarketName.Equals(TextID)
-					&& !item.MarketHashName.Equals(TextID)
-					&& !item.MarketHashName.Equals(Uri.UnescapeDataString(TextID))
-					&& !item.Type.Equals(TextID)
+				if (!listing.Description.Name.Equals(TextID)
+					&& !listing.Description.MarketName.Equals(TextID)
+					&& !listing.Description.MarketHashName.Equals(TextID)
+					&& !listing.Description.MarketHashName.Equals(Uri.UnescapeDataString(TextID))
+					&& !listing.Description.Type.Equals(TextID)
 				) {
 					return false;
 				}

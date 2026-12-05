@@ -44,9 +44,10 @@ namespace BoosterManager {
 
 		[HttpGet("{botName:required}/MarketListings")]
 		[EndpointSummary("Retrieves market listings data for given bot.")]
-		[ProducesResponseType(typeof(GenericResponse<SteamData<Steam.MarketListingsResponse>>), (int) HttpStatusCode.OK)]
+		[ProducesResponseType(typeof(GenericResponse<SteamData<List<JsonElement>>>), (int) HttpStatusCode.OK)]
+		[ProducesResponseType(typeof(GenericResponse<SteamData<JsonDocument>>), (int) HttpStatusCode.OK)]
 		[ProducesResponseType(typeof(GenericResponse), (int) HttpStatusCode.BadRequest)]
-		public async Task<ActionResult<GenericResponse>> MarketListings(string botName) {
+		public async Task<ActionResult<GenericResponse>> MarketListings(string botName, string category = "active", uint? page = null) {
 			if (string.IsNullOrEmpty(botName)) {
 				throw new ArgumentNullException(nameof(botName));
 			}
@@ -60,17 +61,28 @@ namespace BoosterManager {
 				return BadRequest(new GenericResponse(false, ArchiSteamFarm.Localization.Strings.BotNotConnected));
 			}
 
-			(Steam.MarketListingsResponse? marketListings, Uri source) = await WebRequest.GetMarketListings(bot, 0, -1).ConfigureAwait(false);
-			if (marketListings == null || !marketListings.Success) {
-				return BadRequest(new GenericResponse(false, Strings.MarketListingsFetchFailed));
-			}
+			if (page == null) {
+				// Fetch all pages
+				List<JsonElement>? marketListings = await MarketHandler.GetFullMarketListingsRaw(bot, category).ConfigureAwait(false);
+				if (marketListings == null) {
+					return BadRequest(new GenericResponse(false, Strings.MarketListingsFetchFailed));
+				}
 
-			return Ok(new GenericResponse<SteamData<Steam.MarketListingsResponse>>(true, new SteamData<Steam.MarketListingsResponse>(bot, marketListings, source, null, null)));
+				return Ok(new GenericResponse<SteamData<List<JsonElement>>>(true, new SteamData<List<JsonElement>>(bot, marketListings, null, null, null)));
+			} else {
+				// Fetch an individual page
+				(JsonDocument? marketListings, Uri source) = await WebRequest.GetMarketListings(bot, category, page.Value).ConfigureAwait(false);
+				if (marketListings == null) {
+					return BadRequest(new GenericResponse(false, Strings.MarketListingsFetchFailed));
+				}
+
+				return Ok(new GenericResponse<SteamData<JsonDocument>>(true, new SteamData<JsonDocument>(bot, marketListings, source, page, null)));
+			}
 		}
 
 		[HttpGet("{botName:required}/MarketHistory")]
 		[EndpointSummary("Retrieves market history data for given bot.")]
-		[ProducesResponseType(typeof(GenericResponse<SteamData<Steam.MarketHistoryResponse>>), (int) HttpStatusCode.OK)]
+		[ProducesResponseType(typeof(GenericResponse<SteamData<JsonDocument>>), (int) HttpStatusCode.OK)]
 		[ProducesResponseType(typeof(GenericResponse), (int) HttpStatusCode.BadRequest)]
 		public async Task<ActionResult<GenericResponse>> MarketHistory(string botName, uint page = 1) {
 			if (string.IsNullOrEmpty(botName)) {
@@ -86,14 +98,12 @@ namespace BoosterManager {
 				return BadRequest(new GenericResponse(false, ArchiSteamFarm.Localization.Strings.BotNotConnected));
 			}
 
-			uint count = 500;
-			uint start = (page - 1) * count;
-			(Steam.MarketHistoryResponse? marketHistory, Uri source) = await WebRequest.GetMarketHistory(bot, start, count).ConfigureAwait(false);
-			if (marketHistory == null || !marketHistory.Success) {
+			(JsonDocument? marketHistory, Uri source) = await WebRequest.GetMarketHistory(bot, page).ConfigureAwait(false);
+			if (marketHistory == null) {
 				return BadRequest(new GenericResponse(false, Strings.MarketListingsFetchFailed));
 			}
 
-			return Ok(new GenericResponse<SteamData<Steam.MarketHistoryResponse>>(true, new SteamData<Steam.MarketHistoryResponse>(bot, marketHistory, source, page, null)));
+			return Ok(new GenericResponse<SteamData<JsonDocument>>(true, new SteamData<JsonDocument>(bot, marketHistory, source, page, null)));
 		}
 
 		[HttpGet("{botName:required}/InventoryHistory")]

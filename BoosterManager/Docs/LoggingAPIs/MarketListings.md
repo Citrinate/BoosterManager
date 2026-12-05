@@ -14,11 +14,11 @@ Alternatively, this same data can be obtained using the `/Api/BoosterManager/{bo
 Property | Type | Description
 --- | --- | ---
 `steamid`|`ulong`|SteamID of the bot that `data` belongs to
-`source`|`string`|`https://steamcommunity.com/market/mylistings?norender=1`
-`data`|`object`|The data taken directly from `source` with empty string values converted to `null`
+`source`|`string`|`null`
+`data`|`object`|All of the `data[rgListings]` objects from all of the pages of `https://steamcommunity.com/market/actions?q=QueryMyListings&qp=[0,50,{"bGetAllData":true,"category":"active"}]`
 
 > [!NOTE]
-> Pagination here is not supported.  While `source` does support pagination for `data[listings]`, the plugin will automatically combine all pages into one such that `data[listings]` contains all active listings for the bot.
+> Pagination here is not supported.  While `source` does support pagination, the plugin will automatically combine all pages into one such that `data` contains all active listings for the bot.
 
 ---
 

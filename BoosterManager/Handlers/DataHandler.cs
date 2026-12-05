@@ -2,7 +2,9 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 using System.Threading.Tasks;
+using ArchiSteamFarm.Helpers.Json;
 using ArchiSteamFarm.Steam;
 using BoosterManager.Localization;
 using Nito.Disposables.Internals;
@@ -321,15 +323,12 @@ namespace BoosterManager {
 				await Task.Delay((int)delayInMilliseconds).ConfigureAwait(false);
 			}
 
-			// The "listings" field returned here is paginated, though I don't intend to add pagination features here.
-			// Because I personally don't use this field, but also beacuse it can be reproduced using the market history.
-			(Steam.MarketListingsResponse? marketListings, Uri source) = await WebRequest.GetMarketListings(bot, 0, -1).ConfigureAwait(false);
-
-			if (marketListings == null || !marketListings.Success) {
+			List<JsonElement>? marketListings = await MarketHandler.GetFullMarketListingsRaw(bot, "active").ConfigureAwait(false);
+			if (marketListings == null) {
 				return String.Format("{0} :steamthumbsdown:", Strings.MarketListingsFetchFailed);
 			}
 			
-			SteamDataResponse response = await WebRequest.SendSteamData<Steam.MarketListingsResponse>(MarketListingsAPI, bot, marketListings, source).ConfigureAwait(false);
+			SteamDataResponse response = await WebRequest.SendSteamData(MarketListingsAPI, bot, marketListings).ConfigureAwait(false);
 
 			if (!response.ShowMessage) {
 				return null;
@@ -369,25 +368,25 @@ namespace BoosterManager {
 				return await SendMarketHistory(bot, tasks, tasksStartedTime, page, pagesRemaining, 60 * 1000).ConfigureAwait(false);
 			}
 
-			uint count = 500;
-			uint start = page * count;
-			(Steam.MarketHistoryResponse? marketHistory, Uri source) = await WebRequest.GetMarketHistory(bot, start, count).ConfigureAwait(false);
-
-			if (marketHistory == null || !marketHistory.Success) {
+			(JsonDocument? marketHistory, Uri source) = await WebRequest.GetMarketHistory(bot, page + 1).ConfigureAwait(false);
+			if (marketHistory == null) {
 				return String.Format("{0} :steamthumbsdown:", String.Format(Strings.MarketHistoryFetchFailed, page + 1));
 			}
 
-			SteamDataResponse response = await WebRequest.SendSteamData<Steam.MarketHistoryResponse>(MarketHistoryAPI, bot, marketHistory, source, page + 1).ConfigureAwait(false);
+			SteamDataResponse response = await WebRequest.SendSteamData(MarketHistoryAPI, bot, marketHistory, source, page + 1).ConfigureAwait(false);
 
 			if (response.GetNextPage && pagesRemaining == 0) {
 				pagesRemaining = 1;
 			}
 
-			if (response.Success && pagesRemaining > 0 && marketHistory.Events?.Count > 0) {
-				if (response.NextPage != null) {
-					tasks.Add(SendMarketHistory(bot, tasks, tasksStartedTime, response.NextPage.Value - 1, pagesRemaining - 1, LogDataPageDelay * 1000));
-				} else {
-					tasks.Add(SendMarketHistory(bot, tasks, tasksStartedTime, page + 1, pagesRemaining - 1, LogDataPageDelay * 1000));
+			if (response.Success && pagesRemaining > 0) {
+				Steam.MarketQuery<Steam.MarketHistoryResponse>? parsedMarketHistory = marketHistory.ToJsonText().ToJsonObject<Steam.MarketQuery<Steam.MarketHistoryResponse>>();
+				if (parsedMarketHistory?.Data.Events.Count > 0) {
+					if (response.NextPage != null) {
+						tasks.Add(SendMarketHistory(bot, tasks, tasksStartedTime, response.NextPage.Value - 1, pagesRemaining - 1, LogDataPageDelay * 1000));
+					} else {
+						tasks.Add(SendMarketHistory(bot, tasks, tasksStartedTime, page + 1, pagesRemaining - 1, LogDataPageDelay * 1000));
+					}
 				}
 			}
 

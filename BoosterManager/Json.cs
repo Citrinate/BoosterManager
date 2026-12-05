@@ -14,9 +14,6 @@ namespace BoosterManager {
 			[JsonPropertyName("success")]
 			[JsonRequired]
 			public EResult Result { get; private init; }
-
-			[JsonConstructor]
-			public EResultResponse() { }
 		}
 
 		internal sealed class BoosterInfo {
@@ -49,9 +46,6 @@ namespace BoosterManager {
 			[JsonPropertyName("available_at_time")]
 			[JsonConverter(typeof(BoosterInfoDateConverter))]
 			internal DateTime? AvailableAtTime { get; private init; }
-
-			[JsonConstructor]
-			public BoosterInfo() { }
 		}
 
 		internal sealed class BoostersResponse {
@@ -80,107 +74,162 @@ namespace BoosterManager {
 			[JsonInclude]
 			[JsonPropertyName("purchase_eresult")]
 			internal EResult PurchaseEResult { get; private init; }
-
-			[JsonConstructor]
-			private BoostersResponse() { }
 		}
-		
-		internal sealed class MarketListingsResponse {
-			[JsonInclude]
-			[JsonPropertyName("success")]
-			[JsonRequired]
-			internal bool Success { get; private init; }
 
+		internal sealed class MarketQuery<T> {
 			[JsonInclude]
-			[JsonPropertyName("pagesize")]
+			[JsonPropertyName("data")]
 			[JsonRequired]
-			internal int PageSize { get; private init; }
-
-			[JsonInclude]
-			[JsonPropertyName("total_count")]
-			[JsonRequired]
-			internal uint TotalCount { get; private init; }
-
-			[JsonInclude]
-			[JsonPropertyName("assets")]
-			[JsonRequired]
-			internal JsonElement? Assets { get; private init; }
-
-			[JsonInclude]
-			[JsonPropertyName("start")]
-			[JsonRequired]
-			internal uint Start { get; private init; }
-
-			[JsonInclude]
-			[JsonPropertyName("num_active_listings")]
-			[JsonRequired]
-			internal uint NumActiveListings { get; private init; }
-
-			[JsonInclude]
-			[JsonPropertyName("listings")]
-			[JsonRequired]
-			internal List<JsonNode>? Listings { get; private init; }
-
-			[JsonInclude]
-			[JsonPropertyName("listings_on_hold")]
-			[JsonRequired]
-			internal List<JsonNode>? ListingsOnHold { get; private init; } = new();
-
-			[JsonInclude]
-			[JsonPropertyName("listings_to_confirm")]
-			[JsonRequired]
-			internal List<JsonNode> ListingsToConfirm { get; private init; } = new();
-
-			[JsonInclude]
-			[JsonPropertyName("buy_orders")]
-			[JsonRequired]
-			internal List<JsonNode> BuyOrders { get; private init; } = new();
-
-			[JsonConstructor]
-			private MarketListingsResponse() { }
+			internal T Data { get; private init; } = default!;
 		}
 
 		internal sealed class MarketHistoryResponse {
 			[JsonInclude]
-			[JsonPropertyName("success")]
+			[JsonPropertyName("rgEvents")]
 			[JsonRequired]
-			internal bool Success { get; private init; }
-
+			internal List<JsonElement> Events { get; private init; } = new();
+		}
+		
+		internal sealed class MarketListingsResponse {
 			[JsonInclude]
-			[JsonPropertyName("pagesize")]
+			[JsonPropertyName("eResult")]
 			[JsonRequired]
-			internal uint PageSize { get; private init; }
+			internal EResult Result { get; private init; }
 
 			[JsonInclude]
-			[JsonPropertyName("total_count")]
+			[JsonPropertyName("bMore")]
 			[JsonRequired]
-			internal uint? TotalCount { get; private init; }
+			internal bool More { get; private init; }
 
 			[JsonInclude]
-			[JsonPropertyName("start")]
+			[JsonPropertyName("cTotalListings")]
 			[JsonRequired]
-			internal uint Start { get; private init; }
+			internal uint TotalListings { get; private init; }
 
 			[JsonInclude]
-			[JsonPropertyName("assets")]
+			[JsonPropertyName("rgListings")]
 			[JsonRequired]
-			internal JsonElement? Assets { get; private init; }
-
+			internal List<JsonElement> Listings { get; private init; } = new();
+		}
+		
+		internal sealed class MarketListingsItemResponse {
 			[JsonInclude]
-			[JsonPropertyName("events")]
-			internal List<JsonNode>? Events { get; private init; }
-
-			[JsonInclude]
-			[JsonPropertyName("purchases")]
-			internal JsonElement? Purchases { get; private init; }
-
-			[JsonInclude]
-			[JsonPropertyName("listings")]
+			[JsonPropertyName("listing")]
 			[JsonRequired]
-			internal JsonElement? Listings { get; private init; }
+			internal MarketListingsItemListingResponse Listing { get; private init; } = null!;
 
-			[JsonConstructor]
-			private MarketHistoryResponse() { }
+			[JsonInclude]
+			[JsonPropertyName("description")]
+			[JsonRequired]
+			internal MarketListingsItemDescriptionResponse Description { get; private init; } = null!;
+		}
+
+		internal sealed class MarketListingsItemListingResponse {
+			[JsonInclude]
+			[JsonPropertyName("listingid")]
+			[JsonNumberHandling(JsonNumberHandling.AllowReadingFromString | JsonNumberHandling.WriteAsString)]
+			[JsonRequired]
+			internal ulong ListingID { get; private init; }
+
+			[JsonInclude]
+			[JsonPropertyName("price")]
+			[JsonNumberHandling(JsonNumberHandling.AllowReadingFromString | JsonNumberHandling.WriteAsString)]
+			[JsonRequired]
+			internal uint Price { get; private init; }
+
+			[JsonInclude]
+			[JsonPropertyName("asset")]
+			[JsonRequired]
+			internal MarketListingsItemListingAssetResponse Asset { get; private init; } = null!;
+		}
+
+		internal sealed class MarketListingsItemListingAssetResponse {
+			[JsonInclude]
+			[JsonPropertyName("appid")]
+			[JsonRequired]
+			internal uint AppID { get; private init; }
+
+			[JsonInclude]
+			[JsonPropertyName("contextid")]
+			[JsonNumberHandling(JsonNumberHandling.AllowReadingFromString | JsonNumberHandling.WriteAsString)]
+			[JsonRequired]
+			internal ulong ContextID { get; private init; }
+
+			[JsonInclude]
+			[JsonPropertyName("classid")]
+			[JsonNumberHandling(JsonNumberHandling.AllowReadingFromString | JsonNumberHandling.WriteAsString)]
+			[JsonRequired]
+			internal ulong ClassID { get; private init; }
+		}
+
+		internal sealed class MarketListingsItemDescriptionResponse {
+			[JsonInclude]
+			[JsonPropertyName("name")]
+			[JsonRequired]
+			internal string Name { get; private init; } = null!;
+
+			[JsonInclude]
+			[JsonPropertyName("market_name")]
+			[JsonRequired]
+			internal string MarketName { get; private init; } = null!;
+
+			[JsonInclude]
+			[JsonPropertyName("market_hash_name")]
+			[JsonRequired]
+			internal string MarketHashName { get; private init; } = null!;
+
+			[JsonInclude]
+			[JsonPropertyName("type")]
+			[JsonRequired]
+			internal string Type { get; private init; } = null!;
+		}
+
+		internal sealed class BuyOrdersResponse {
+			[JsonInclude]
+			[JsonPropertyName("eResult")]
+			[JsonRequired]
+			internal EResult Result { get; private init; }
+
+			[JsonInclude]
+			[JsonPropertyName("bMore")]
+			[JsonRequired]
+			internal bool More { get; private init; }
+
+			[JsonInclude]
+			[JsonPropertyName("cTotalBuyOrders")]
+			[JsonRequired]
+			internal uint TotalListings { get; private init; }
+
+			[JsonInclude]
+			[JsonPropertyName("rgBuyOrders")]
+			[JsonRequired]
+			internal List<JsonElement> BuyOrders { get; private init; } = new();
+		}
+
+		internal sealed class BuyOrdersItemResponse {
+			[JsonInclude]
+			[JsonPropertyName("order")]
+			[JsonRequired]
+			internal BuyOrdersItemOrderResponse Order { get; private init; } = null!;
+		}
+
+		internal sealed class BuyOrdersItemOrderResponse {
+			[JsonInclude]
+			[JsonPropertyName("buy_orderid")]
+			[JsonNumberHandling(JsonNumberHandling.AllowReadingFromString | JsonNumberHandling.WriteAsString)]
+			[JsonRequired]
+			internal ulong BuyOrderID { get; private init; }
+
+			[JsonInclude]
+			[JsonPropertyName("price")]
+			[JsonRequired]
+			internal long Price { get; private init; }
+
+			[JsonInclude]
+			[JsonPropertyName("quantity_remaining")]
+			[JsonNumberHandling(JsonNumberHandling.AllowReadingFromString | JsonNumberHandling.WriteAsString)]
+			[JsonRequired]
+			internal uint QuantityRemaining { get; private init; }
 		}
 
 		internal sealed class InventoryHistoryCursor {
@@ -198,9 +247,6 @@ namespace BoosterManager {
 			[JsonPropertyName("s")]
 			[JsonRequired]
 			internal string S { get; private init; } = "";
-
-			[JsonConstructor]
-			internal InventoryHistoryCursor() { }
 
 			internal InventoryHistoryCursor(uint time, uint timeFrac, string s) {
 				Time = time;
@@ -238,9 +284,6 @@ namespace BoosterManager {
 			[JsonInclude]
 			[JsonPropertyName("cursor")]
 			internal InventoryHistoryCursor? Cursor { get; private init; }
-
-			[JsonConstructor]
-			private InventoryHistoryResponse() { }
 		}
 
 		internal sealed class ExchangeGooResponse {
@@ -263,24 +306,18 @@ namespace BoosterManager {
 			[JsonPropertyName("data")]
 			[JsonRequired]
 			internal OrderBookDataResponse? Data { get; private init; }
-			
-			[JsonConstructor]
-			private OrderBookResponse() { }
 		}
 
 		internal sealed class OrderBookDataResponse {
 			[JsonInclude]
 			[JsonPropertyName("amtMaxBuyOrder")]
 			[JsonRequired]
-			internal uint? amtMaxBuyOrder = null;
+			internal uint? MaxBuyOrder = null;
 
 			[JsonInclude]
 			[JsonPropertyName("amtMinSellOrder")]
 			[JsonRequired]
-			internal uint? amtMinSellOrder = null;
-			
-			[JsonConstructor]
-			private OrderBookDataResponse() { }
+			internal uint? MinSellOrder = null;
 		}
 
 		internal enum TradabilityPreference {
