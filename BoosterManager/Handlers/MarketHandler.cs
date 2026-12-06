@@ -147,7 +147,14 @@ namespace BoosterManager {
 
 			Dictionary<ulong, Steam.MarketListingsItemResponse> listings = new Dictionary<ulong, Steam.MarketListingsItemResponse>((int) rawListings.Count);
 			foreach(JsonElement rawListing in rawListings) {
-				Steam.MarketListingsItemResponse? listing = rawListing.ToJsonText().ToJsonObject<Steam.MarketListingsItemResponse>();
+				Steam.MarketListingsItemResponse? listing;
+				try {
+					listing = rawListing.ToJsonText().ToJsonObject<Steam.MarketListingsItemResponse>();
+				} catch (JsonException ex) {
+					ASF.ArchiLogger.LogGenericException(ex);
+					return null;
+				}
+
 				if (listing == null) {
 					bot.ArchiLogger.LogNullError(listing);
 					return null;
@@ -169,7 +176,14 @@ namespace BoosterManager {
 					return null;
 				}
 
-				Steam.MarketQuery<Steam.MarketListingsResponse>? marketListingsResponse = response.ToJsonText().ToJsonObject<Steam.MarketQuery<Steam.MarketListingsResponse>>();
+				Steam.MarketQuery<Steam.MarketListingsResponse>? marketListingsResponse;
+				try {
+					marketListingsResponse = marketListingsResponse = response.ToJsonText().ToJsonObject<Steam.MarketQuery<Steam.MarketListingsResponse>>();
+				} catch (JsonException ex) {
+					ASF.ArchiLogger.LogGenericException(ex);
+					return null;
+				}
+
 				if (marketListingsResponse == null || marketListingsResponse.Data.Result != EResult.OK) {
 					return null;
 				}
@@ -189,7 +203,14 @@ namespace BoosterManager {
 
 			Dictionary<ulong, Steam.BuyOrdersItemResponse> buyOrders = new Dictionary<ulong, Steam.BuyOrdersItemResponse>((int) rawBuyOrders.Count);
 			foreach(JsonElement rawBuyOrder in rawBuyOrders) {
-				Steam.BuyOrdersItemResponse? buyOrder = rawBuyOrder.ToJsonText().ToJsonObject<Steam.BuyOrdersItemResponse>();
+				Steam.BuyOrdersItemResponse? buyOrder;
+				try {
+					buyOrder = rawBuyOrder.ToJsonText().ToJsonObject<Steam.BuyOrdersItemResponse>();
+				} catch (JsonException ex) {
+					ASF.ArchiLogger.LogGenericException(ex);
+					return null;
+				}
+				
 				if (buyOrder == null) {
 					bot.ArchiLogger.LogNullError(buyOrder);
 					return null;
@@ -211,7 +232,14 @@ namespace BoosterManager {
 					return null;
 				}
 
-				Steam.MarketQuery<Steam.BuyOrdersResponse>? buyOrdersResponse = response.ToJsonText().ToJsonObject<Steam.MarketQuery<Steam.BuyOrdersResponse>>();
+				Steam.MarketQuery<Steam.BuyOrdersResponse>? buyOrdersResponse;
+				try {
+					buyOrdersResponse = response.ToJsonText().ToJsonObject<Steam.MarketQuery<Steam.BuyOrdersResponse>>();
+				} catch (JsonException ex) {
+					ASF.ArchiLogger.LogGenericException(ex);
+					return null;
+				}
+
 				if (buyOrdersResponse == null || buyOrdersResponse.Data.Result != EResult.OK) {
 					return null;
 				}
@@ -329,7 +357,14 @@ namespace BoosterManager {
 						continue;
 					}
 
-					Steam.OrderBookResponse? marketOrderBook = marketOrderBookResponse.ToJsonText().ToJsonObject<Steam.OrderBookResponse>();
+					Steam.OrderBookResponse? marketOrderBook;
+					try {
+						marketOrderBook = marketOrderBookResponse.ToJsonText().ToJsonObject<Steam.OrderBookResponse>();
+					} catch (JsonException ex) {
+						ASF.ArchiLogger.LogGenericException(ex);
+						continue;
+					}
+
 					if (marketOrderBook == null || marketOrderBook.Data == null || !marketOrderBook.Success) {
 						ASF.ArchiLogger.LogGenericError(String.Format(Strings.ErrorBadSuccessResponse, nameof(marketOrderBook.Success), marketOrderBook?.Success));
 						continue;
