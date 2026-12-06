@@ -357,21 +357,21 @@ namespace BoosterManager {
 						continue;
 					}
 
-					Steam.OrderBookResponse? marketOrderBook;
+					Steam.MarketQuery<Steam.OrderBookResponse>? marketOrderBook;
 					try {
-						marketOrderBook = marketOrderBookResponse.ToJsonText().ToJsonObject<Steam.OrderBookResponse>();
+						marketOrderBook = marketOrderBookResponse.ToJsonText().ToJsonObject<Steam.MarketQuery<Steam.OrderBookResponse>>();
 					} catch (JsonException ex) {
 						ASF.ArchiLogger.LogGenericException(ex);
 						continue;
 					}
 
-					if (marketOrderBook == null || marketOrderBook.Data == null || !marketOrderBook.Success) {
-						ASF.ArchiLogger.LogGenericError(String.Format(Strings.ErrorBadSuccessResponse, nameof(marketOrderBook.Success), marketOrderBook?.Success));
+					if (marketOrderBook == null || !marketOrderBook.Data.Success) {
+						ASF.ArchiLogger.LogGenericError(String.Format(Strings.ErrorBadSuccessResponse, nameof(marketOrderBook.Data.Success), marketOrderBook?.Data.Success));
 						continue;
 					}
 
-					uint? sellNowPrice = marketOrderBook.Data.MaxBuyOrder;
-					uint? buyNowPrice = marketOrderBook.Data.MinSellOrder;
+					uint? sellNowPrice = marketOrderBook.Data.Data.MaxBuyOrder;
+					uint? buyNowPrice = marketOrderBook.Data.Data.MinSellOrder;
 
 					List<(MarketAlert alert, Bot alertBot)> alerts = BoosterHandler.BoosterHandlers.Values.Where(handler => handler.Bot.WalletCurrency == bot.WalletCurrency).SelectMany(handler => handler.BotCache.MarketAlerts.Where(alert => alert.AppID == itemToPriceCheck.appID && alert.HashName == itemToPriceCheck.hashName).Select(alert => (alert, handler.Bot))).ToList();
 					foreach ((MarketAlert alert, Bot alertBot) in alerts) {

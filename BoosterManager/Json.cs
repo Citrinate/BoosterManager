@@ -305,7 +305,7 @@ namespace BoosterManager {
 			[JsonInclude]
 			[JsonPropertyName("data")]
 			[JsonRequired]
-			internal OrderBookDataResponse? Data { get; private init; }
+			internal OrderBookDataResponse Data { get; private init; } = null!;
 		}
 
 		internal sealed class OrderBookDataResponse {
