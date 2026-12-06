@@ -117,7 +117,7 @@ namespace BoosterManager {
 
 			return await ExecuteMarketRequest(async() => {
 				Uri request = new(ArchiWebHandler.SteamCommunityURL, String.Format("/market/actions?q=QueryMyListings&qp=[{0},{1},{{\"bGetAllData\":true,\"category\":\"{2}\"}}]", start, count, category));
-				ObjectResponse<JsonDocument>? response = await bot.ArchiWebHandler.UrlGetToJsonObjectWithSession<JsonDocument>(request, rateLimitingDelay: (int) MarketRequestSpacingMilliseconds).ConfigureAwait(false);
+				ObjectResponse<JsonDocument>? response = await bot.ArchiWebHandler.UrlGetToJsonObjectWithSession<JsonDocument>(request, rateLimitingDelay: (int) MarketRequestSpacingMilliseconds, requestOptions: EWebRequestOptions.SteamWafWorkarounds).ConfigureAwait(false);
 
 				return (response?.Content, request);
 			}).ConfigureAwait(false);
@@ -141,7 +141,7 @@ namespace BoosterManager {
 
 			return await ExecuteMarketRequest(async() => {
 				Uri request = new(ArchiWebHandler.SteamCommunityURL, String.Format("/market/actions?q=QueryMyHistory&qp=[{0},{1}]", start, count));
-				ObjectResponse<JsonDocument>? response = await bot.ArchiWebHandler.UrlGetToJsonObjectWithSession<JsonDocument>(request, rateLimitingDelay: (int) MarketRequestSpacingMilliseconds).ConfigureAwait(false);
+				ObjectResponse<JsonDocument>? response = await bot.ArchiWebHandler.UrlGetToJsonObjectWithSession<JsonDocument>(request, rateLimitingDelay: (int) MarketRequestSpacingMilliseconds, requestOptions: EWebRequestOptions.SteamWafWorkarounds).ConfigureAwait(false);
 
 				return (response?.Content, request);
 			});
@@ -165,7 +165,7 @@ namespace BoosterManager {
 
 			return await ExecuteMarketRequest(async() => {
 				Uri request = new(ArchiWebHandler.SteamCommunityURL, String.Format("/market/actions?q=QueryMyBuyOrders&qp=[{0},{1},true]", start, count));
-				ObjectResponse<JsonDocument>? response = await bot.ArchiWebHandler.UrlGetToJsonObjectWithSession<JsonDocument>(request, rateLimitingDelay: (int) MarketRequestSpacingMilliseconds).ConfigureAwait(false);
+				ObjectResponse<JsonDocument>? response = await bot.ArchiWebHandler.UrlGetToJsonObjectWithSession<JsonDocument>(request, rateLimitingDelay: (int) MarketRequestSpacingMilliseconds, requestOptions: EWebRequestOptions.SteamWafWorkarounds).ConfigureAwait(false);
 
 				return (response?.Content, request);
 			});
