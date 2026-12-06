@@ -595,6 +595,14 @@ namespace BoosterManager {
 			(bool success, _, string message) = await bot.Actions.HandleTwoFactorAuthenticationConfirmations(true, acceptedType).ConfigureAwait(false);
 			string twofacMessage = success ? message : String.Format(ArchiSteamFarm.Localization.Strings.WarningFailedWithError, message);
 
+			// For market listings, also confirm price updates to existing market listings
+			// TODO: replace 14 with EMobileConfirmationType.MarketListingPrice when available
+			if (success && acceptedType == EMobileConfirmationType.MarketListing) {
+				(bool successTwo, _, string messageTwo) = await bot.Actions.HandleTwoFactorAuthenticationConfirmations(true, (EMobileConfirmationType) 14).ConfigureAwait(false);
+				string twofacMessageTwo = successTwo ? messageTwo : String.Format(ArchiSteamFarm.Localization.Strings.WarningFailedWithError, message);
+				twofacMessage = $"{twofacMessage}{Environment.NewLine}{twofacMessageTwo}";
+			}
+
 			if (repeatMessage != null) {
 				return FormatBotResponse(bot, String.Format("{0} {1}", twofacMessage, repeatMessage));
 			}

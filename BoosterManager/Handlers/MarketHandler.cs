@@ -285,7 +285,11 @@ namespace BoosterManager {
 		internal static void StartMarketRepeatTimer(Bot bot, uint minutes, StatusReporter? statusReporter) {
 			StopMarketRepeatTimer(bot);
 
-			Timer newTimer = new Timer(async _ => await MarketHandler.AcceptMarketConfirmations(bot, statusReporter).ConfigureAwait(false), null, Timeout.Infinite, Timeout.Infinite);
+			Timer newTimer = new Timer(async _ => {
+				await MarketHandler.AcceptMarketConfirmations(bot, statusReporter, EMobileConfirmationType.MarketListing).ConfigureAwait(false);
+				// TODO: replace 14 with EMobileConfirmationType.MarketListingPrice when available
+				await MarketHandler.AcceptMarketConfirmations(bot, statusReporter, (EMobileConfirmationType) 14).ConfigureAwait(false);
+			}, null, Timeout.Infinite, Timeout.Infinite);
 			if (MarketRepeatTimers.TryAdd(bot, (newTimer, statusReporter))) {
 				newTimer.Change(TimeSpan.FromMinutes(minutes), TimeSpan.FromMinutes(minutes));
 			} else {
@@ -293,8 +297,8 @@ namespace BoosterManager {
 			}
 		}
 
-		private static async Task AcceptMarketConfirmations(Bot bot, StatusReporter? statusReporter) {
-			(bool success, _, string message) = await bot.Actions.HandleTwoFactorAuthenticationConfirmations(true, EMobileConfirmationType.MarketListing).ConfigureAwait(false);
+		private static async Task AcceptMarketConfirmations(Bot bot, StatusReporter? statusReporter, EMobileConfirmationType acceptedType) {
+			(bool success, _, string message) = await bot.Actions.HandleTwoFactorAuthenticationConfirmations(true, acceptedType).ConfigureAwait(false);
 
 			string report = success ? message : String.Format(ArchiSteamFarm.Localization.Strings.WarningFailedWithError, message);
 			if (statusReporter != null) {
