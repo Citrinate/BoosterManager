@@ -1,6 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Net;
+using System.Net.Http;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading;
@@ -297,7 +300,7 @@ namespace BoosterManager {
 			}).ConfigureAwait(false);
 		}
 
-		internal static async Task<JsonObject?> GetMarketListingNew(Bot bot, uint appID, string hashName) {
+		internal static async Task<JsonObject?> GetMarketListing(Bot bot, uint appID, string hashName) {
 			return await ExecuteMarketRequest(async() => {
 				Uri request = new(ArchiWebHandler.SteamCommunityURL, String.Format("/market/listings/{0}/{1}", appID, Uri.EscapeDataString(hashName)));
 
@@ -313,6 +316,29 @@ namespace BoosterManager {
 					
 					return null;
 				}
+			}).ConfigureAwait(false);
+		}
+
+		internal static async Task<JsonDocument?> UpdateListing(Bot bot, ulong listingID, uint price, uint currency) {
+			return await ExecuteMarketRequest(async() => {
+				Uri request = new(ArchiWebHandler.SteamCommunityURL, "/market/actions");
+
+				using StringContent data = new(JsonSerializer.Serialize(new {
+					m = "UpdateSellListingPrice",
+					mp = new object[] {
+						listingID.ToString(CultureInfo.InvariantCulture),
+						price,
+						currency
+					}
+				}), Encoding.UTF8, "application/json");
+
+				Dictionary<string, string> headers = new(1) {
+					{ "x-valve-request-type", "mutationAction" }
+				};
+
+				ObjectResponse<JsonDocument>? response = await bot.ArchiWebHandler.WebBrowser.UrlPostToJsonObject<JsonDocument, HttpContent>(request, headers: headers, data: data, maxTries: 1, requestOptions: EWebRequestOptions.ReturnClientErrors | EWebRequestOptions.AllowInvalidBodyOnErrors | EWebRequestOptions.SteamWafWorkarounds).ConfigureAwait(false);
+
+				return response?.Content;
 			}).ConfigureAwait(false);
 		}
 	}

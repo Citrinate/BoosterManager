@@ -254,6 +254,32 @@ namespace BoosterManager {
 			return Ok(new GenericResponse<JsonDocument>(true, response));
 		}
 
+		[HttpPost("{botName:required}/UpdateListing/")]
+		[EndpointSummary("Updates a listing for the given bot.")]
+		[ProducesResponseType(typeof(GenericResponse<JsonDocument>), (int) HttpStatusCode.OK)]
+		[ProducesResponseType(typeof(GenericResponse), (int) HttpStatusCode.BadRequest)]
+		public async Task<ActionResult<GenericResponse>> UpdateListing(string botName, [FromBody] UpdateListingRequest request) {
+			if (string.IsNullOrEmpty(botName)) {
+				throw new ArgumentNullException(nameof(botName));
+			}
+
+			Bot? bot = Bot.GetBot(botName);
+			if (bot == null) {
+				return BadRequest(new GenericResponse(false, string.Format(ArchiSteamFarm.Localization.Strings.BotNotFound, botName)));
+			}
+
+			if (!bot.IsConnectedAndLoggedOn) {
+				return BadRequest(new GenericResponse(false, ArchiSteamFarm.Localization.Strings.BotNotConnected));
+			}
+
+			JsonDocument? response = await WebRequest.UpdateListing(bot, request.ListingID, request.Price, request.Currency).ConfigureAwait(false);
+			if (response == null) {
+				return BadRequest(new GenericResponse(false, Strings.UpdateListingFailed));
+			}
+
+			return Ok(new GenericResponse<JsonDocument>(true, response));
+		}
+
 		[HttpGet("{botNames:required}/GetOrderBook/{appID:required}/{hashName:required}")]
 		[EndpointSummary("Retrieves price history for market items.")]
 		[ProducesResponseType(typeof(GenericResponse<JsonDocument>), (int) HttpStatusCode.OK)]
@@ -308,7 +334,7 @@ namespace BoosterManager {
 				return BadRequest(new GenericResponse(false, ArchiSteamFarm.Localization.Strings.BotNotConnected));
 			}
 
-			JsonObject? marketListing = await WebRequest.GetMarketListingNew(bot, appID, hashName).ConfigureAwait(false);
+			JsonObject? marketListing = await WebRequest.GetMarketListing(bot, appID, hashName).ConfigureAwait(false);
 			if (marketListing == null) {
 				return BadRequest(new GenericResponse(false, Strings.MarketListingFetchFailed));
 			}

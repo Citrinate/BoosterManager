@@ -398,4 +398,5 @@ API | Method | Parameters | Description
 API | Method | Parameters | Description
 --- | --- | --- | ---
 `/Api/BoosterManager/{botName}/CreateListing`|`POST`|`appID`, `contextID`, `assetID`, `price`, `amount`|Create a listing for the given bot
+`/Api/BoosterManager/{botName}/UpdateListing`|`POST`|`listingID`, `price`, `currency`|Update a listing for the given bot
 `/Api/BoosterManager/{botName}/RemoveListing/{listingID}`|`POST`||Removes the given market listing for the given bot
