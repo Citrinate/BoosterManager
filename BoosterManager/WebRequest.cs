@@ -102,18 +102,10 @@ namespace BoosterManager {
 
 			// Valid categories: active, onhold, pendingconfirmation
 
-			// First page is items 0,50
-			// Every other page starts where the previous one left off, and has 25 items
+			// Every page starts where the previous one left off, and has 50 items
 			// No other values are accepted
-			uint start;
-			uint count;
-			if (page == 1) {
-				start = 0;
-				count = 50;
-			} else {
-				start = ((page - 2) * 25) + 50;
-				count = 25;
-			}
+			uint start = (page - 1) * 50;
+			uint count = 50;
 
 			return await ExecuteMarketRequest(async() => {
 				Uri request = new(ArchiWebHandler.SteamCommunityURL, String.Format("/market/actions?q=QueryMyListings&qp=[{0},{1},{{\"bGetAllData\":true,\"category\":\"{2}\"}}]", start, count, category));
@@ -126,18 +118,10 @@ namespace BoosterManager {
 		internal static async Task<(JsonDocument?, Uri)> GetMarketHistory(Bot bot, uint page = 1) {
 			ArgumentOutOfRangeException.ThrowIfZero(page);
 
-			// First page is items 0 to 50
-			// Every other page starts where the previous one left off, and has 25 items
+			// Every page starts where the previous one left off, and has 50 items
 			// No other values are accepted
-			uint start;
-			uint count;
-			if (page == 1) {
-				start = 0;
-				count = 50;
-			} else {
-				start = ((page - 2) * 25) + 50;
-				count = 25;
-			}
+			uint start = (page - 1) * 50;
+			uint count = 50;
 
 			return await ExecuteMarketRequest(async() => {
 				Uri request = new(ArchiWebHandler.SteamCommunityURL, String.Format("/market/actions?q=QueryMyHistory&qp=[{0},{1}]", start, count));
@@ -150,18 +134,10 @@ namespace BoosterManager {
 		internal static async Task<(JsonDocument?, Uri)> GetBuyOrders(Bot bot, uint page = 1) {
 			ArgumentOutOfRangeException.ThrowIfZero(page);
 
-			// First page is items 0 to 50
-			// Every other page starts where the previous one left off, and has 25 items
+			// Every page starts where the previous one left off, and has 50 items
 			// No other values are accepted
-			uint start;
-			uint count;
-			if (page == 1) {
-				start = 0;
-				count = 50;
-			} else {
-				start = ((page - 2) * 25) + 50;
-				count = 25;
-			}
+			uint start = (page - 1) * 50;
+			uint count = 50;
 
 			return await ExecuteMarketRequest(async() => {
 				Uri request = new(ArchiWebHandler.SteamCommunityURL, String.Format("/market/actions?q=QueryMyBuyOrders&qp=[{0},{1},true]", start, count));
