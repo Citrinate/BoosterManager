@@ -380,8 +380,8 @@ namespace BoosterManager {
 			}
 
 			if (response.Success && pagesRemaining > 0) {
-				Steam.MarketQuery<Steam.MarketHistoryResponse>? parsedMarketHistory = marketHistory.ToJsonText().ToJsonObject<Steam.MarketQuery<Steam.MarketHistoryResponse>>();
-				if (parsedMarketHistory?.Data.Events.Count > 0) {
+				Steam.MarketQuery<Steam.MarketPage>? parsedMarketHistory = marketHistory.ToJsonText().ToJsonObject<Steam.MarketQuery<Steam.MarketPage>>();
+				if (parsedMarketHistory?.Data.Items.Count > 0) {
 					if (response.NextPage != null) {
 						tasks.Add(SendMarketHistory(bot, tasks, tasksStartedTime, response.NextPage.Value - 1, pagesRemaining - 1, LogDataPageDelay * 1000));
 					} else {

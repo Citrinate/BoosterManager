@@ -169,16 +169,16 @@ namespace BoosterManager {
 		internal static async Task<List<JsonElement>?> GetFullMarketListingsRaw(Bot bot, string category) {
 			List<JsonElement> listings = new();
 			uint page = 1;
-			bool pagesRemaining = true;
+			bool pagesRemaining;
 			do {
-				(JsonDocument? response, _) = await WebRequest.GetMarketListings(bot, category, page++).ConfigureAwait(false);
+				(JsonDocument? response, _) = await WebRequest.GetMarketListings(bot, category, page).ConfigureAwait(false);
 				if (response == null) {
 					return null;
 				}
 
-				Steam.MarketQuery<Steam.MarketListingsResponse>? marketListingsResponse;
+				Steam.MarketQuery<Steam.MarketPage>? marketListingsResponse;
 				try {
-					marketListingsResponse = marketListingsResponse = response.ToJsonText().ToJsonObject<Steam.MarketQuery<Steam.MarketListingsResponse>>();
+					marketListingsResponse = marketListingsResponse = response.ToJsonText().ToJsonObject<Steam.MarketQuery<Steam.MarketPage>>();
 				} catch (JsonException ex) {
 					ASF.ArchiLogger.LogGenericException(ex);
 					return null;
@@ -188,8 +188,9 @@ namespace BoosterManager {
 					return null;
 				}
 
-				pagesRemaining = marketListingsResponse.Data.More;
-				listings.AddRange(marketListingsResponse.Data.Listings);
+				pagesRemaining = marketListingsResponse.Data.Total > (page * WebRequest.MarketQueryPageSize);
+				listings.AddRange(marketListingsResponse.Data.Items);
+				page++;
 			} while (pagesRemaining);
 
 			return listings;
@@ -225,16 +226,16 @@ namespace BoosterManager {
 		internal static async Task<List<JsonElement>?> GetFullBuyOrdersRaw(Bot bot) {
 			List<JsonElement> buyOrders = new();
 			uint page = 1;
-			bool pagesRemaining = true;
+			bool pagesRemaining;
 			do {
-				(JsonDocument? response, _) = await WebRequest.GetBuyOrders(bot, page++).ConfigureAwait(false);
+				(JsonDocument? response, _) = await WebRequest.GetBuyOrders(bot, page).ConfigureAwait(false);
 				if (response == null) {
 					return null;
 				}
 
-				Steam.MarketQuery<Steam.BuyOrdersResponse>? buyOrdersResponse;
+				Steam.MarketQuery<Steam.MarketPage>? buyOrdersResponse;
 				try {
-					buyOrdersResponse = response.ToJsonText().ToJsonObject<Steam.MarketQuery<Steam.BuyOrdersResponse>>();
+					buyOrdersResponse = response.ToJsonText().ToJsonObject<Steam.MarketQuery<Steam.MarketPage>>();
 				} catch (JsonException ex) {
 					ASF.ArchiLogger.LogGenericException(ex);
 					return null;
@@ -244,8 +245,9 @@ namespace BoosterManager {
 					return null;
 				}
 
-				pagesRemaining = buyOrdersResponse.Data.More;
-				buyOrders.AddRange(buyOrdersResponse.Data.BuyOrders);
+				pagesRemaining = buyOrdersResponse.Data.Total > (page * WebRequest.MarketQueryPageSize);
+				buyOrders.AddRange(buyOrdersResponse.Data.Items);
+				page++;
 			} while (pagesRemaining);
 
 			return buyOrders;

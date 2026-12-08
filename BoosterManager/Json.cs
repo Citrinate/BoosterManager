@@ -83,33 +83,21 @@ namespace BoosterManager {
 			internal T Data { get; private init; } = default!;
 		}
 
-		internal sealed class MarketHistoryResponse {
-			[JsonInclude]
-			[JsonPropertyName("rgEvents")]
-			[JsonRequired]
-			internal List<JsonElement> Events { get; private init; } = new();
-		}
-		
-		internal sealed class MarketListingsResponse {
+		internal sealed class MarketPage {
 			[JsonInclude]
 			[JsonPropertyName("eResult")]
 			[JsonRequired]
 			internal EResult Result { get; private init; }
 
 			[JsonInclude]
-			[JsonPropertyName("bMore")]
+			[JsonPropertyName("rgItems")]
 			[JsonRequired]
-			internal bool More { get; private init; }
+			internal List<JsonElement> Items { get; private init; } = default!;
 
 			[JsonInclude]
-			[JsonPropertyName("cTotalListings")]
+			[JsonPropertyName("cTotal")]
 			[JsonRequired]
-			internal uint TotalListings { get; private init; }
-
-			[JsonInclude]
-			[JsonPropertyName("rgListings")]
-			[JsonRequired]
-			internal List<JsonElement> Listings { get; private init; } = new();
+			internal uint Total { get; private init; }
 		}
 		
 		internal sealed class MarketListingsItemResponse {
@@ -182,28 +170,6 @@ namespace BoosterManager {
 			[JsonPropertyName("type")]
 			[JsonRequired]
 			internal string Type { get; private init; } = null!;
-		}
-
-		internal sealed class BuyOrdersResponse {
-			[JsonInclude]
-			[JsonPropertyName("eResult")]
-			[JsonRequired]
-			internal EResult Result { get; private init; }
-
-			[JsonInclude]
-			[JsonPropertyName("bMore")]
-			[JsonRequired]
-			internal bool More { get; private init; }
-
-			[JsonInclude]
-			[JsonPropertyName("cTotalBuyOrders")]
-			[JsonRequired]
-			internal uint TotalListings { get; private init; }
-
-			[JsonInclude]
-			[JsonPropertyName("rgBuyOrders")]
-			[JsonRequired]
-			internal List<JsonElement> BuyOrders { get; private init; } = new();
 		}
 
 		internal sealed class BuyOrdersItemResponse {

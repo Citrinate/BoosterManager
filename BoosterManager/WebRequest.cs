@@ -17,6 +17,7 @@ using ArchiSteamFarm.Web.Responses;
 
 namespace BoosterManager {
 	internal static class WebRequest {
+		internal const uint MarketQueryPageSize = 50;
 		internal static uint MarketRequestSpacingMilliseconds = 1000;
 		internal static uint MaxConcurrentMarketRequests = 1;
 
@@ -104,11 +105,10 @@ namespace BoosterManager {
 
 			// Every page starts where the previous one left off, and has 50 items
 			// No other values are accepted
-			uint start = (page - 1) * 50;
-			uint count = 50;
+			uint start = (page - 1) * MarketQueryPageSize;
 
 			return await ExecuteMarketRequest(async() => {
-				Uri request = new(ArchiWebHandler.SteamCommunityURL, String.Format("/market/actions?q=QueryMyListings&qp=[{0},{1},{{\"bGetAllData\":true,\"category\":\"{2}\"}}]", start, count, category));
+				Uri request = new(ArchiWebHandler.SteamCommunityURL, String.Format("/market/actions?q=QueryMyListings&qp=[{0},{1},{{\"bGetAllData\":true,\"category\":\"{2}\"}}]", start, MarketQueryPageSize, category));
 				ObjectResponse<JsonDocument>? response = await bot.ArchiWebHandler.UrlGetToJsonObjectWithSession<JsonDocument>(request, rateLimitingDelay: (int) MarketRequestSpacingMilliseconds, requestOptions: EWebRequestOptions.SteamWafWorkarounds).ConfigureAwait(false);
 
 				return (response?.Content, request);
@@ -120,11 +120,10 @@ namespace BoosterManager {
 
 			// Every page starts where the previous one left off, and has 50 items
 			// No other values are accepted
-			uint start = (page - 1) * 50;
-			uint count = 50;
+			uint start = (page - 1) * MarketQueryPageSize;
 
 			return await ExecuteMarketRequest(async() => {
-				Uri request = new(ArchiWebHandler.SteamCommunityURL, String.Format("/market/actions?q=QueryMyHistory&qp=[{0},{1}]", start, count));
+				Uri request = new(ArchiWebHandler.SteamCommunityURL, String.Format("/market/actions?q=QueryMyHistory&qp=[{0},{1}]", start, MarketQueryPageSize));
 				ObjectResponse<JsonDocument>? response = await bot.ArchiWebHandler.UrlGetToJsonObjectWithSession<JsonDocument>(request, rateLimitingDelay: (int) MarketRequestSpacingMilliseconds, requestOptions: EWebRequestOptions.SteamWafWorkarounds).ConfigureAwait(false);
 
 				return (response?.Content, request);
@@ -136,11 +135,10 @@ namespace BoosterManager {
 
 			// Every page starts where the previous one left off, and has 50 items
 			// No other values are accepted
-			uint start = (page - 1) * 50;
-			uint count = 50;
+			uint start = (page - 1) * MarketQueryPageSize;
 
 			return await ExecuteMarketRequest(async() => {
-				Uri request = new(ArchiWebHandler.SteamCommunityURL, String.Format("/market/actions?q=QueryMyBuyOrders&qp=[{0},{1},true]", start, count));
+				Uri request = new(ArchiWebHandler.SteamCommunityURL, String.Format("/market/actions?q=QueryMyBuyOrders&qp=[{0},{1},true]", start, MarketQueryPageSize));
 				ObjectResponse<JsonDocument>? response = await bot.ArchiWebHandler.UrlGetToJsonObjectWithSession<JsonDocument>(request, rateLimitingDelay: (int) MarketRequestSpacingMilliseconds, requestOptions: EWebRequestOptions.SteamWafWorkarounds).ConfigureAwait(false);
 
 				return (response?.Content, request);
