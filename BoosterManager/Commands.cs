@@ -12,6 +12,8 @@ using System.Text.RegularExpressions;
 using System.Globalization;
 using SteamKit2;
 
+// TODO: replace (EMobileConfirmationType) 14 with EMobileConfirmationType.MarketListingPrice when available
+
 namespace BoosterManager {
 	internal static class Commands {
 		internal static async Task<string?> Response(Bot bot, EBotUserAccess access, ulong steamID, string message, string[] args) {
@@ -185,6 +187,11 @@ namespace BoosterManager {
 							return await Response2FAOK(access, steamID, "ASF", EMobileConfirmationType.MarketListing).ConfigureAwait(false);
 						case "MARKET2FAOK" or "M2FAOK":
 							return await Response2FAOK(bot, access, EMobileConfirmationType.MarketListing).ConfigureAwait(false);
+
+						case "MU2FAOKA":
+							return await Response2FAOK(access, steamID, "ASF", (EMobileConfirmationType) 14).ConfigureAwait(false);
+						case "MARKETUPDATE2FAOK" or "MU2FAOK":
+							return await Response2FAOK(bot, access, (EMobileConfirmationType) 14).ConfigureAwait(false);
 
 						case "MP2FAOKA":
 							return await Response2FAOK(access, steamID, "ASF", EMobileConfirmationType.MarketPurchase).ConfigureAwait(false);
@@ -402,6 +409,13 @@ namespace BoosterManager {
 							return await Response2FAOK(access, steamID, args[1], EMobileConfirmationType.MarketListing).ConfigureAwait(false);
 						case "MARKET2FAOKA" or "M2FAOKA":
 							return await Response2FAOK(access, steamID, "ASF", EMobileConfirmationType.MarketListing, args[1], new StatusReporter(bot, steamID, reportDelaySeconds: 30, reportMaxDelaySeconds: 60)).ConfigureAwait(false);
+						
+						case "MARKETUPDATE2FAOK" or "MU2FAOK" when args.Length > 2:
+							return await Response2FAOK(access, steamID, args[1], (EMobileConfirmationType) 14, args[2], new StatusReporter(bot, steamID, reportDelaySeconds: 30, reportMaxDelaySeconds: 60)).ConfigureAwait(false);
+						case "MARKETUPDATE2FAOK" or "MU2FAOK":
+							return await Response2FAOK(access, steamID, args[1], (EMobileConfirmationType) 14).ConfigureAwait(false);
+						case "MARKETUPDATE2FAOKA" or "MU2FAOKA":
+							return await Response2FAOK(access, steamID, "ASF", (EMobileConfirmationType) 14, args[1], new StatusReporter(bot, steamID, reportDelaySeconds: 30, reportMaxDelaySeconds: 60)).ConfigureAwait(false);
 
 						case "MARKETPURCHASE2FAOK" or "MP2FAOK":
 							return await Response2FAOK(access, steamID, args[1], EMobileConfirmationType.MarketPurchase).ConfigureAwait(false);
@@ -568,13 +582,14 @@ namespace BoosterManager {
 			}
 
 			string? repeatMessage = null;
-			if (minutesAsText != null && (acceptedType == EMobileConfirmationType.MarketListing || acceptedType == EMobileConfirmationType.Trade)) {
+			if (minutesAsText != null && (acceptedType == EMobileConfirmationType.MarketListing || acceptedType == (EMobileConfirmationType) 14 || acceptedType == EMobileConfirmationType.Trade)) {
 				if (!uint.TryParse(minutesAsText, out uint minutes)) {
 					return String.Format(ArchiSteamFarm.Localization.Strings.ErrorParsingObject, nameof(minutesAsText));
 				}
 
 				if (minutes == 0) {
 					if ((acceptedType == EMobileConfirmationType.MarketListing && MarketHandler.StopMarketRepeatTimer(bot))
+						|| (acceptedType == (EMobileConfirmationType) 14 && MarketHandler.StopMarketUpdateRepeatTimer(bot))
 						|| (acceptedType == EMobileConfirmationType.Trade && InventoryHandler.StopTradeRepeatTimer(bot))
 					) {
 						return FormatBotResponse(bot, Strings.RepetitionCancelled);
@@ -585,23 +600,18 @@ namespace BoosterManager {
 					if (acceptedType == EMobileConfirmationType.MarketListing) {
 						MarketHandler.StartMarketRepeatTimer(bot, minutes, statusReporter);
 						repeatMessage = String.Format(Strings.RepetitionNotice, minutes, String.Format("!m2faok {0} 0", bot.BotName));
+					} else if (acceptedType == (EMobileConfirmationType) 14) {
+						MarketHandler.StartMarketUpdateRepeatTimer(bot, minutes, statusReporter);
+						repeatMessage = String.Format(Strings.RepetitionNotice, minutes, String.Format("!mu2faok {0} 0", bot.BotName));
 					} else if (acceptedType == EMobileConfirmationType.Trade) {
 						InventoryHandler.StartTradeRepeatTimer(bot, minutes, statusReporter);
 						repeatMessage = String.Format(Strings.RepetitionNotice, minutes, String.Format("!t2faok {0} 0", bot.BotName));
 					}
 				}
 			}
-			
+
 			(bool success, _, string message) = await bot.Actions.HandleTwoFactorAuthenticationConfirmations(true, acceptedType).ConfigureAwait(false);
 			string twofacMessage = success ? message : String.Format(ArchiSteamFarm.Localization.Strings.WarningFailedWithError, message);
-
-			// For market listings, also confirm price updates to existing market listings
-			// TODO: replace 14 with EMobileConfirmationType.MarketListingPrice when available
-			if (success && acceptedType == EMobileConfirmationType.MarketListing) {
-				(bool successTwo, _, string messageTwo) = await bot.Actions.HandleTwoFactorAuthenticationConfirmations(true, (EMobileConfirmationType) 14).ConfigureAwait(false);
-				string twofacMessageTwo = successTwo ? messageTwo : String.Format(ArchiSteamFarm.Localization.Strings.WarningFailedWithError, message);
-				twofacMessage = $"{twofacMessage}{Environment.NewLine}{twofacMessageTwo}";
-			}
 
 			if (repeatMessage != null) {
 				return FormatBotResponse(bot, String.Format("{0} {1}", twofacMessage, repeatMessage));

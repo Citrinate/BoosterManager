@@ -15,6 +15,7 @@ using SteamKit2;
 namespace BoosterManager {
 	internal static class MarketHandler {
 		private static ConcurrentDictionary<Bot, (Timer, StatusReporter?)> MarketRepeatTimers = new();
+		private static ConcurrentDictionary<Bot, (Timer, StatusReporter?)> MarketUpdateRepeatTimers = new();
 		private static Timer MarketAlertTimer = new(async e => await CheckMarketAlerts().ConfigureAwait(false), null, Timeout.Infinite, Timeout.Infinite);
 		private static TimeSpan MarketAlertUpdateFrequence = TimeSpan.FromMinutes(15);
 
@@ -317,10 +318,43 @@ namespace BoosterManager {
 
 			Timer newTimer = new Timer(async _ => {
 				await MarketHandler.AcceptMarketConfirmations(bot, statusReporter, EMobileConfirmationType.MarketListing).ConfigureAwait(false);
-				// TODO: replace 14 with EMobileConfirmationType.MarketListingPrice when available
-				await MarketHandler.AcceptMarketConfirmations(bot, statusReporter, (EMobileConfirmationType) 14).ConfigureAwait(false);
 			}, null, Timeout.Infinite, Timeout.Infinite);
 			if (MarketRepeatTimers.TryAdd(bot, (newTimer, statusReporter))) {
+				newTimer.Change(TimeSpan.FromMinutes(minutes), TimeSpan.FromMinutes(minutes));
+			} else {
+				newTimer.Dispose();
+			}
+		}
+
+		internal static bool StopMarketUpdateRepeatTimer(Bot bot) {
+			if (!MarketUpdateRepeatTimers.ContainsKey(bot)) {
+				return false;
+			}
+
+			if (MarketUpdateRepeatTimers.TryRemove(bot, out (Timer, StatusReporter?) item)) {
+				(Timer? oldTimer, StatusReporter? statusReporter) = item;
+				
+				if (oldTimer != null) {
+					oldTimer.Change(Timeout.Infinite, Timeout.Infinite);
+					oldTimer.Dispose();
+				}
+
+				if (statusReporter != null) {
+					statusReporter.ForceSend();
+				}
+			}
+
+			return true;
+		}
+
+		internal static void StartMarketUpdateRepeatTimer(Bot bot, uint minutes, StatusReporter? statusReporter) {
+			StopMarketUpdateRepeatTimer(bot);
+
+			Timer newTimer = new Timer(async _ => {
+				// TODO: replace (EMobileConfirmationType) 14 with EMobileConfirmationType.MarketListingPrice when available
+				await MarketHandler.AcceptMarketConfirmations(bot, statusReporter, (EMobileConfirmationType) 14).ConfigureAwait(false);
+			}, null, Timeout.Infinite, Timeout.Infinite);
+			if (MarketUpdateRepeatTimers.TryAdd(bot, (newTimer, statusReporter))) {
 				newTimer.Change(TimeSpan.FromMinutes(minutes), TimeSpan.FromMinutes(minutes));
 			} else {
 				newTimer.Dispose();
