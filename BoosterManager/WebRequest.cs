@@ -108,7 +108,15 @@ namespace BoosterManager {
 			uint start = (page - 1) * MarketQueryPageSize;
 
 			return await ExecuteMarketRequest(async() => {
-				Uri request = new(ArchiWebHandler.SteamCommunityURL, String.Format("/market/actions?q=QueryMyListings&qp=[{0},{1},{{\"bGetAllData\":true,\"category\":\"{2}\"}}]", start, MarketQueryPageSize, category));
+				string qp = Uri.EscapeDataString(JsonSerializer.Serialize(new object[] {
+					start,
+					MarketQueryPageSize,
+					new {
+						bGetAllData = true,
+						category = category
+					}
+				}));
+				Uri request = new(ArchiWebHandler.SteamCommunityURL, String.Format("/market/actions?q=QueryMyListings&qp={0}", qp));
 				ObjectResponse<JsonDocument>? response = await bot.ArchiWebHandler.UrlGetToJsonObjectWithSession<JsonDocument>(request, rateLimitingDelay: (int) MarketRequestSpacingMilliseconds, requestOptions: EWebRequestOptions.SteamWafWorkarounds).ConfigureAwait(false);
 
 				return (response?.Content, request);
@@ -123,7 +131,8 @@ namespace BoosterManager {
 			uint start = (page - 1) * MarketQueryPageSize;
 
 			return await ExecuteMarketRequest(async() => {
-				Uri request = new(ArchiWebHandler.SteamCommunityURL, String.Format("/market/actions?q=QueryMyHistory&qp=[{0},{1}]", start, MarketQueryPageSize));
+				string qp = Uri.EscapeDataString(JsonSerializer.Serialize(new object[] { start, MarketQueryPageSize }));
+				Uri request = new(ArchiWebHandler.SteamCommunityURL, String.Format("/market/actions?q=QueryMyHistory&qp={0}", qp));
 				ObjectResponse<JsonDocument>? response = await bot.ArchiWebHandler.UrlGetToJsonObjectWithSession<JsonDocument>(request, rateLimitingDelay: (int) MarketRequestSpacingMilliseconds, requestOptions: EWebRequestOptions.SteamWafWorkarounds).ConfigureAwait(false);
 
 				return (response?.Content, request);
@@ -138,7 +147,8 @@ namespace BoosterManager {
 			uint start = (page - 1) * MarketQueryPageSize;
 
 			return await ExecuteMarketRequest(async() => {
-				Uri request = new(ArchiWebHandler.SteamCommunityURL, String.Format("/market/actions?q=QueryMyBuyOrders&qp=[{0},{1},true]", start, MarketQueryPageSize));
+				string qp = Uri.EscapeDataString(JsonSerializer.Serialize(new object[] { start, MarketQueryPageSize, true }));
+				Uri request = new(ArchiWebHandler.SteamCommunityURL, String.Format("/market/actions?q=QueryMyBuyOrders&qp={0}", qp));
 				ObjectResponse<JsonDocument>? response = await bot.ArchiWebHandler.UrlGetToJsonObjectWithSession<JsonDocument>(request, rateLimitingDelay: (int) MarketRequestSpacingMilliseconds, requestOptions: EWebRequestOptions.SteamWafWorkarounds).ConfigureAwait(false);
 
 				return (response?.Content, request);
@@ -268,7 +278,8 @@ namespace BoosterManager {
 
 		internal static async Task<JsonDocument?> GetOrderBook(Bot bot, uint appID, string hashName) {
 			return await ExecuteMarketRequest(async() => {
-				Uri request = new(ArchiWebHandler.SteamCommunityURL, String.Format("/market/orderbook?q=Load&qp=[{0},\"{1}\"]", appID, Uri.EscapeDataString(hashName)));
+				string qp = Uri.EscapeDataString(JsonSerializer.Serialize(new object[] { appID, hashName }));
+				Uri request = new(ArchiWebHandler.SteamCommunityURL, String.Format("/market/orderbook?q=Load&qp={0}", qp));
 				ObjectResponse<JsonDocument>? orderbookResponse = await bot.ArchiWebHandler.UrlGetToJsonObjectWithSession<JsonDocument>(request, maxTries: 1, requestOptions: EWebRequestOptions.ReturnClientErrors | EWebRequestOptions.AllowInvalidBodyOnErrors).ConfigureAwait(false);
 				return orderbookResponse?.Content;
 			}).ConfigureAwait(false);
