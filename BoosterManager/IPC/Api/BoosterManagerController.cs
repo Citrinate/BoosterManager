@@ -80,6 +80,44 @@ namespace BoosterManager {
 			}
 		}
 
+		[HttpGet("{botName:required}/BuyOrders")]
+		[EndpointSummary("Retrieves buy order data for given bot.")]
+		[ProducesResponseType(typeof(GenericResponse<SteamData<List<JsonElement>>>), (int) HttpStatusCode.OK)]
+		[ProducesResponseType(typeof(GenericResponse<SteamData<JsonDocument>>), (int) HttpStatusCode.OK)]
+		[ProducesResponseType(typeof(GenericResponse), (int) HttpStatusCode.BadRequest)]
+		public async Task<ActionResult<GenericResponse>> BuyOrders(string botName, uint? page = null) {
+			if (string.IsNullOrEmpty(botName)) {
+				throw new ArgumentNullException(nameof(botName));
+			}
+
+			Bot? bot = Bot.GetBot(botName);
+			if (bot == null) {
+				return BadRequest(new GenericResponse(false, string.Format(ArchiSteamFarm.Localization.Strings.BotNotFound, botName)));
+			}
+
+			if (!bot.IsConnectedAndLoggedOn) {
+				return BadRequest(new GenericResponse(false, ArchiSteamFarm.Localization.Strings.BotNotConnected));
+			}
+
+			if (page == null) {
+				// Fetch all pages
+				List<JsonElement>? buyOrders = await MarketHandler.GetFullBuyOrdersRaw(bot).ConfigureAwait(false);
+				if (buyOrders == null) {
+					return BadRequest(new GenericResponse(false, Strings.BuyOrdersFetchFailed));
+				}
+
+				return Ok(new GenericResponse<SteamData<List<JsonElement>>>(true, new SteamData<List<JsonElement>>(bot, buyOrders, null, null, null)));
+			} else {
+				// Fetch an individual page
+				(JsonDocument? buyOrders, Uri source) = await WebRequest.GetBuyOrders(bot, page.Value).ConfigureAwait(false);
+				if (buyOrders == null) {
+					return BadRequest(new GenericResponse(false, Strings.BuyOrdersFetchFailed));
+				}
+
+				return Ok(new GenericResponse<SteamData<JsonDocument>>(true, new SteamData<JsonDocument>(bot, buyOrders, source, page, null)));
+			}
+		}
+
 		[HttpGet("{botName:required}/MarketHistory")]
 		[EndpointSummary("Retrieves market history data for given bot.")]
 		[ProducesResponseType(typeof(GenericResponse<SteamData<JsonDocument>>), (int) HttpStatusCode.OK)]
