@@ -112,6 +112,9 @@ namespace BoosterManager {
 						case "LOGBOOSTERDATA" or "SENDBOOSTERDATA" or "LOGBOOSTERS" or "SENDBOOSTERS" or "LOGBD" or "SENDBD" or "LOGB" or "SENDB":
 							return await ResponseLogBoosterData(bot, access).ConfigureAwait(false);
 
+						case "LOGBUYORDERS" or "SENDBUYORDERS" or "LOGBO" or "SENDBO":
+							return await ResponseLogBuyOrders(bot, access).ConfigureAwait(false);
+
 						case "LDA" or "LOGA":
 							return await ResponseLogData(access, steamID, "ASF").ConfigureAwait(false);
 						case "LOGDATA" or "SENDDATA":
@@ -335,6 +338,9 @@ namespace BoosterManager {
 						
 						case "LOGBOOSTERDATA" or "SENDBOOSTERDATA" or "LOGBOOSTERS" or "SENDBOOSTERS" or "LOGBD" or "SENDBD" or "LOGB" or "SENDB":
 							return await ResponseLogBoosterData(access, steamID, Utilities.GetArgsAsText(args, 1, ",")).ConfigureAwait(false);
+
+						case "LOGBUYORDERS" or "SENDBUYORDERS" or "LOGBO" or "SENDBO":
+							return await ResponseLogBuyOrders(access, steamID, Utilities.GetArgsAsText(args, 1, ",")).ConfigureAwait(false);
 
 						case "LOGDATA" or "SENDDATA":
 							return await ResponseLogData(access, steamID, Utilities.GetArgsAsText(args, 1, ",")).ConfigureAwait(false);
@@ -1302,6 +1308,36 @@ namespace BoosterManager {
 			}
 
 			IList<string?> results = await Utilities.InParallel(bots.Select(bot => ResponseLogBoosterData(bot, ArchiSteamFarm.Steam.Interaction.Commands.GetProxyAccess(bot, access, steamID)))).ConfigureAwait(false);
+
+			List<string?> responses = new(results.Where(result => !String.IsNullOrEmpty(result)));
+
+			return responses.Count > 0 ? string.Join(Environment.NewLine, responses) : null;
+		}
+
+		private static async Task<string?> ResponseLogBuyOrders(Bot bot, EBotUserAccess access) {
+			if (access < EBotUserAccess.Master) {
+				return null;
+			}
+
+			if (!bot.IsConnectedAndLoggedOn) {
+				return FormatBotResponse(bot, ArchiSteamFarm.Localization.Strings.BotNotConnected);
+			}
+
+			return await DataHandler.SendMarketBuyOrdersOnly(bot).ConfigureAwait(false);
+		}
+
+		private static async Task<string?> ResponseLogBuyOrders(EBotUserAccess access, ulong steamID, string botNames) {
+			if (String.IsNullOrEmpty(botNames)) {
+				throw new ArgumentNullException(nameof(botNames));
+			}
+
+			HashSet<Bot>? bots = Bot.GetBots(botNames);
+
+			if ((bots == null) || (bots.Count == 0)) {
+				return access >= EBotUserAccess.Owner ? FormatStaticResponse(String.Format(ArchiSteamFarm.Localization.Strings.BotNotFound, botNames)) : null;
+			}
+
+			IList<string?> results = await Utilities.InParallel(bots.Select(bot => ResponseLogBuyOrders(bot, ArchiSteamFarm.Steam.Interaction.Commands.GetProxyAccess(bot, access, steamID)))).ConfigureAwait(false);
 
 			List<string?> responses = new(results.Where(result => !String.IsNullOrEmpty(result)));
 

@@ -15,12 +15,13 @@ namespace BoosterManager {
 		internal static Uri? InventoryHistoryAPI = null;
 		internal static Uri? MarketListingsAPI = null;
 		internal static Uri? MarketHistoryAPI = null;
+		internal static Uri? MarketBuyOrdersAPI = null;
 		internal static uint LogDataPageDelay = 15; // Delay, in seconds, between each page fetch
 		internal static List<uint>? InventoryHistoryAppFilter = null;
 		private static ConcurrentDictionary<string, DateTime> ForceStop = new();
 
 		internal static async Task<string> SendAllData(Bot bot) {
-			if (BoosterDataAPI == null && InventoryHistoryAPI == null && MarketListingsAPI == null && MarketHistoryAPI == null) {
+			if (BoosterDataAPI == null && InventoryHistoryAPI == null && MarketListingsAPI == null && MarketHistoryAPI == null && MarketBuyOrdersAPI == null) {
 				return Commands.FormatBotResponse(bot, Strings.APIEndpointsUndefined);
 			}
 
@@ -28,6 +29,7 @@ namespace BoosterManager {
 			tasks.Add(SendBoosterData(bot, DateTime.Now));
 			tasks.Add(SendMarketListings(bot));
 			tasks.Add(SendMarketHistory(bot, tasks, DateTime.Now));
+			tasks.Add(SendMarketBuyOrders(bot));
 			tasks.Add(SendInventoryHistory(bot, tasks, DateTime.Now));
 
 			while (tasks.Any(task => !task.IsCompleted)) {
@@ -141,6 +143,30 @@ namespace BoosterManager {
 			numPages = numPages ?? 1;
 			startPage = startPage ?? 0;
 			tasks.Add(SendMarketHistory(bot, tasks, DateTime.Now, startPage.Value, pagesRemaining: numPages.Value - 1));
+
+			while (tasks.Any(task => !task.IsCompleted)) {
+				await Task.WhenAll(tasks).ConfigureAwait(false);
+			}
+
+			List<string> responses = tasks.Select(task => task.Result).WhereNotNull().ToList<string>();
+
+			if (responses.Count == 0) {
+				return Commands.FormatBotResponse(bot, Strings.NoMessages);
+			}
+
+			if (responses.Count > 1) {
+				responses.Add("");
+			}
+			return Commands.FormatBotResponse(bot, String.Join(Environment.NewLine, responses));
+		}
+
+		public static async Task<string> SendMarketBuyOrdersOnly(Bot bot) {
+			if (MarketBuyOrdersAPI == null) {
+				return Commands.FormatBotResponse(bot, Strings.MarketBuyOrdersEndpointUndefined);
+			}
+
+			List<Task<string?>> tasks = new List<Task<string?>>();
+			tasks.Add(SendMarketBuyOrders(bot));
 
 			while (tasks.Any(task => !task.IsCompleted)) {
 				await Task.WhenAll(tasks).ConfigureAwait(false);
@@ -403,6 +429,37 @@ namespace BoosterManager {
 			}
 
 			return String.Format(Strings.MarketHistoryEndpointSuccess, page + 1);
+		}
+
+		private static async Task<string?> SendMarketBuyOrders(Bot bot, uint delayInMilliseconds = 0) {
+			if (MarketBuyOrdersAPI == null) {
+				return null;
+			}
+
+			if (delayInMilliseconds != 0) {
+				await Task.Delay((int)delayInMilliseconds).ConfigureAwait(false);
+			}
+
+			List<JsonElement>? buyOrders = await MarketHandler.GetFullBuyOrdersRaw(bot).ConfigureAwait(false);
+			if (buyOrders == null) {
+				return String.Format("{0} :steamthumbsdown:", Strings.BuyOrdersFetchFailed);
+			}
+			
+			SteamDataResponse response = await WebRequest.SendSteamData(MarketBuyOrdersAPI, bot, buyOrders).ConfigureAwait(false);
+
+			if (!response.ShowMessage) {
+				return null;
+			}
+
+			if (response.Message != null) {
+				return response.Message;
+			}
+
+			if (!response.Success) {
+				return String.Format("{0} :steamthumbsdown:", Strings.MarketBuyOrdersEndpointFailed);
+			}
+
+			return Strings.MarketBuyOrdersEndpointSuccess;
 		}
 
 		private static DateTime GetDateTimeFromTimestamp(uint timestamp) => DateTime.UnixEpoch.AddSeconds(timestamp).ToLocalTime();

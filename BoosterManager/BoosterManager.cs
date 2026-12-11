@@ -73,6 +73,11 @@ namespace BoosterManager {
 						DataHandler.MarketHistoryAPI = new Uri(configProperty.Value.GetString()!);
 						break;
 					}
+					case "MarketBuyOrdersAPI" when configProperty.Value.ValueKind == JsonValueKind.String: {
+						ASF.ArchiLogger.LogGenericInfo("Market Buy Orders API : " + configProperty.Value);
+						DataHandler.MarketBuyOrdersAPI = new Uri(configProperty.Value.GetString()!);
+						break;
+					}
 					case "LogDataPageDelay" or "MarketHistoryDelay" when configProperty.Value.ValueKind == JsonValueKind.Number: {
 						ASF.ArchiLogger.LogGenericInfo("Log Data Page Delay : " + configProperty.Value);
 						DataHandler.LogDataPageDelay = configProperty.Value.ToJsonObject<uint>();

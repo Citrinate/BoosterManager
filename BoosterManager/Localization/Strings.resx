@@ -636,4 +636,19 @@
     <comment>
 </comment>
   </data>
+  <data name="MarketBuyOrdersEndpointUndefined" xml:space="preserve">
+    <value>Market Buy Orders API endpoint not defined</value>
+    <comment>
+</comment>
+  </data>
+  <data name="MarketBuyOrdersEndpointFailed" xml:space="preserve">
+    <value>API failed to accept Market Buy Orders</value>
+    <comment>
+</comment>
+  </data>
+  <data name="MarketBuyOrdersEndpointSuccess" xml:space="preserve">
+    <value>Successfully sent Market Buy Orders</value>
+    <comment>
+</comment>
+  </data>
 </root>

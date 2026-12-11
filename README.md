@@ -134,8 +134,9 @@ Command | Access | Description
 
 Command | Access | Description
 --- | --- | ---
-`logdata [Bots]`|`Master`|A combination of the `logboosterdata`, `loginventoryhistory`, `logmarketlistings` and `logmarkethistory` commands.
+`logdata [Bots]`|`Master`|A combination of the `logboosterdata`, `logbuyorders`, `loginventoryhistory`, `logmarketlistings` and `logmarkethistory` commands.
 `logboosterdata [Bots]`|`Master`|Collects booster data from the given bot and sends it to [`BoosterDataAPI`](#boosterdataapi)
+`logbuyorders [Bots]`|`Master`|Collects market listings data from the given bot and sends it to [`MarketBuyOrdersAPI`](#marketbuyordersapi)
 `loginventoryhistory [Bots] [Count] [StartTime] [TimeFrac] [S]`|`Master`|Collects inventory history data from the given bot and sends it to [`InventoryHistoryAPI`](#inventoryhistoryapi).  The number of pages of inventory history may be specified using `Count`, and may begin on the page specified by either `StartTime` alone or by the combination of `StartTime`, `TimeFrac`, and `S`
 `logmarketlistings [Bots]`|`Master`|Collects market listings data from the given bot and sends it to [`MarketListingsAPI`](#marketlistingsapi)
 `logmarkethistory [Bots] [Count] [Start]`|`Master`|Collects market history data from the given bot and sends it to [`MarketHistoryAPI`](#markethistoryapi).  The number of pages of market history may be specified using `Count`, and may begin on the page specified by `Start`
@@ -302,6 +303,18 @@ Example:
 
 ```json
 "BoosterDataAPI": "http://localhost/api/boosters",
+```
+
+---
+
+### MarketBuyOrdersAPI
+
+`string` type with no default value.  This configuration setting can be added to your `ASF.json` config file.  When the `logbuyorders` command is used, market buy order data will be gathered and sent to the API located at the specified url.  This API should be designed per the [following specifications](/BoosterManager/Docs/LoggingAPIs/MarketBuyOrders.md).
+
+Example:
+
+```json
+"MarketBuyOrdersAPI": "http://localhost/api/buyorders",
 ```
 
 ---
