@@ -214,6 +214,9 @@ namespace BoosterManager {
 			[JsonRequired]
 			internal string S { get; private init; } = "";
 
+			[JsonConstructor]
+			internal InventoryHistoryCursor() { }
+
 			internal InventoryHistoryCursor(uint time, uint timeFrac, string s) {
 				Time = time;
 				TimeFrac = timeFrac;
