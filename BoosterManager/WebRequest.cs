@@ -18,7 +18,7 @@ using ArchiSteamFarm.Web.Responses;
 
 namespace BoosterManager {
 	internal static class WebRequest {
-		internal const uint MarketQueryPageSize = 50;
+		internal const uint MarketQueryPageSize = 100;
 		internal static uint MarketRequestSpacingMilliseconds = 1000;
 		internal static uint MaxConcurrentMarketRequests = 1;
 
@@ -102,19 +102,14 @@ namespace BoosterManager {
 		internal static async Task<(JsonDocument?, Uri)> GetMarketListings(Bot bot, string category, uint page = 1) {
 			ArgumentOutOfRangeException.ThrowIfZero(page);
 
-			// Valid categories: active, onhold, pendingconfirmation
-
-			// Every page starts where the previous one left off, and has 50 items
-			// No other values are accepted
-			uint start = (page - 1) * MarketQueryPageSize;
-
 			return await ExecuteMarketRequest(async() => {
+				uint start = (page - 1) * MarketQueryPageSize;
 				string qp = Uri.EscapeDataString(JsonUtilities.ToJsonText(new object[] {
 					start,
 					MarketQueryPageSize,
 					new {
 						bGetAllData = true,
-						category = category
+						category = category // Valid categories: active, onhold, pendingconfirmation
 					}
 				}));
 				Uri request = new(ArchiWebHandler.SteamCommunityURL, String.Format("/market/actions?q=QueryMyListings&qp={0}", qp));
@@ -127,11 +122,8 @@ namespace BoosterManager {
 		internal static async Task<(JsonDocument?, Uri)> GetMarketHistory(Bot bot, uint page = 1) {
 			ArgumentOutOfRangeException.ThrowIfZero(page);
 
-			// Every page starts where the previous one left off, and has 50 items
-			// No other values are accepted
-			uint start = (page - 1) * MarketQueryPageSize;
-
 			return await ExecuteMarketRequest(async() => {
+				uint start = (page - 1) * MarketQueryPageSize;
 				string qp = Uri.EscapeDataString(JsonUtilities.ToJsonText(new object[] { start, MarketQueryPageSize }));
 				Uri request = new(ArchiWebHandler.SteamCommunityURL, String.Format("/market/actions?q=QueryMyHistory&qp={0}", qp));
 				ObjectResponse<JsonDocument>? response = await bot.ArchiWebHandler.UrlGetToJsonObjectWithSession<JsonDocument>(request, rateLimitingDelay: (int) MarketRequestSpacingMilliseconds, requestOptions: EWebRequestOptions.SteamWafWorkarounds).ConfigureAwait(false);
@@ -143,11 +135,8 @@ namespace BoosterManager {
 		internal static async Task<(JsonDocument?, Uri)> GetBuyOrders(Bot bot, uint page = 1) {
 			ArgumentOutOfRangeException.ThrowIfZero(page);
 
-			// Every page starts where the previous one left off, and has 50 items
-			// No other values are accepted
-			uint start = (page - 1) * MarketQueryPageSize;
-
 			return await ExecuteMarketRequest(async() => {
+				uint start = (page - 1) * MarketQueryPageSize;
 				string qp = Uri.EscapeDataString(JsonUtilities.ToJsonText(new object[] { start, MarketQueryPageSize, true }));
 				Uri request = new(ArchiWebHandler.SteamCommunityURL, String.Format("/market/actions?q=QueryMyBuyOrders&qp={0}", qp));
 				ObjectResponse<JsonDocument>? response = await bot.ArchiWebHandler.UrlGetToJsonObjectWithSession<JsonDocument>(request, rateLimitingDelay: (int) MarketRequestSpacingMilliseconds, requestOptions: EWebRequestOptions.SteamWafWorkarounds).ConfigureAwait(false);
